@@ -1,0 +1,125 @@
+/* Full-viewport overlay shown when an .md image is clicked. */
+.image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: rgba(8, 10, 14, 0.88);
+  backdrop-filter: blur(6px);
+  cursor: zoom-out;
+  animation: image-lightbox-fade 140ms ease-out;
+}
+.image-lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius);
+  cursor: default;
+  background: var(--bg-2);
+}
+.image-lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  appearance: none;
+  background: rgba(20, 25, 35, 0.85);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.image-lightbox-close:hover {
+  border-color: var(--line-3);
+  background: var(--bg-1);
+}
+@keyframes image-lightbox-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* PDF preview modal — same backdrop pattern as the image lightbox, but
+     wraps the embed in a framed panel with a thin toolbar at the top. */
+.pdf-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: rgba(8, 10, 14, 0.88);
+  backdrop-filter: blur(6px);
+  animation: image-lightbox-fade 140ms ease-out;
+}
+.pdf-lightbox-frame {
+  width: min(1100px, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+.pdf-lightbox-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--line);
+}
+.pdf-lightbox-title {
+  flex: 1;
+  color: var(--fg);
+  font-size: 12px;
+  font-family: "JetBrains Mono", monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdf-lightbox-source {
+  color: var(--accent-2);
+  font-size: 11px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pdf-lightbox-source:hover {
+  text-decoration: underline;
+}
+.pdf-lightbox-close {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--fg);
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.pdf-lightbox-close:hover {
+  border-color: var(--line-3);
+  background: var(--bg-1);
+}
+.pdf-lightbox-iframe {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: #fff;
+}

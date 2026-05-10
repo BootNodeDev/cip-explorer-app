@@ -1,0 +1,117 @@
+:root {
+  --bg: #0e1116;
+  --bg-1: #141923;
+  --bg-2: #1a2030;
+  --bg-3: #232a3d;
+  --line: #262d3f;
+  --line-2: #313a52;
+  --fg: #e6ebf5;
+  --fg-dim: #a8b1c5;
+  --fg-mute: #6b7693;
+  --accent: #c4ff3d;
+  --accent-2: #7aa6ff;
+  --warn: #ffb547;
+  --danger: #ff6b6b;
+  --good: #5dd39e;
+
+  /* Layer/type tokens */
+  --c-tokenomics: #ffb547;
+  --c-governance: #7aa6ff;
+  --c-standards: #c4ff3d;
+  --c-process: #c084fc;
+  --c-meta: #f472b6;
+  --c-other: #94a3b8;
+
+  /* Group palette — used as fallback when a group isn't named in the
+     curated map. groupColor() in utils/colors.ts indexes into this list
+     by hashing the group name, so the same group always gets the same
+     swatch across renders and reloads. */
+  --palette-1: #c4ff3d;
+  --palette-2: #7aa6ff;
+  --palette-3: #ffb547;
+  --palette-4: #c084fc;
+  --palette-5: #f472b6;
+  --palette-6: #5dd39e;
+  --palette-7: #ff8a5c;
+  --palette-8: #67e8f9;
+  --palette-9: #fbbf24;
+  --palette-10: #a78bfa;
+  --palette-11: #fb7185;
+  --palette-12: #34d399;
+
+  /* Graph edge tokens. The mentions arrow is a dimmer variant so the
+     marker tip doesn't out-weigh its hairline stroke. */
+  --c-edge-requires: #67e8f9;
+  --c-edge-replaces: #e8a87c;
+  --c-edge-mentions: #7a83a8;
+  --c-edge-mentions-arrow: #5a6385;
+
+  --radius: 4px;
+  --radius-lg: 10px;
+}
+
+/* Bullet-dot separator used between inline metadata fragments. Picks up
+   the same muted line tone as borders so it reads as a divider, not text. */
+.dot-sep {
+  color: var(--line-2);
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.mono {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.display {
+  font-family: "Fraunces", serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f4a68;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+input {
+  font-family: inherit;
+  font-size: inherit;
+  border: none;
+  background: transparent;
+  color: inherit;
+  outline: none;
+}

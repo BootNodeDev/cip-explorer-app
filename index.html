@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>CIP Explorer · Canton Improvement Proposals</title>
+    <meta
+      name="description"
+      content="Interactive browser for Canton Improvement Proposals (CIPs). Search, browse by Layer/Type/Status/Author, visualize relationships in a force-directed graph, and read every spec inline — fed live from canton-foundation/cips."
+    />
+    <meta
+      name="keywords"
+      content="Canton, CIP, Canton Improvement Proposal, Canton Network, Splice, Daml, blockchain, governance, specifications, canton.foundation"
+    />
+    <meta name="author" content="BootNode" />
+    <meta name="publisher" content="BootNode" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
+    <meta name="theme-color" content="#0e1116" />
+    <meta name="color-scheme" content="dark" />
+
+    <!-- Origin-dependent tags. Set VITE_SITE_URL in the build environment and
+         uncomment the block below. See DEPLOY-NOTES.md. -->
+    <!--
+    <link rel="canonical" href="%VITE_SITE_URL%/" />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    -->
+
+    <!-- Social card image. Drop a 1200x630 PNG at /public/og.png, set
+         VITE_SITE_URL, and uncomment. -->
+    <!--
+    <meta property="og:image" content="%VITE_SITE_URL%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="CIP Explorer — browse Canton Improvement Proposals" />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og.png" />
+    -->
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="CIP Explorer · Canton Improvement Proposals" />
+    <meta
+      property="og:description"
+      content="Search, browse, and visualize the Canton Improvement Proposal corpus. Live from canton-foundation/cips."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CIP Explorer" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X. Card type is `summary` so it renders without an image;
+         switch to `summary_large_image` once og:image is set. -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="CIP Explorer · Canton Improvement Proposals" />
+    <meta
+      name="twitter:description"
+      content="Search, browse, and visualize the Canton Improvement Proposal corpus. Live from canton-foundation/cips."
+    />
+    <meta name="twitter:site" content="@bootnodedev" />
+    <meta name="twitter:creator" content="@bootnodedev" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "CIP Explorer",
+        "alternateName": "Canton CIP Explorer",
+        "description": "Interactive browser for Canton Improvement Proposals (CIPs) — search, browse by Layer/Type/Status/Author, visualize relationships, read specs inline.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "browserRequirements": "Requires JavaScript and a modern evergreen browser",
+        "inLanguage": "en",
+        "creator": {
+          "@type": "Organization",
+          "name": "BootNode",
+          "url": "https://www.bootnode.dev/",
+          "sameAs": [
+            "https://github.com/BootNodeDev",
+            "https://twitter.com/bootnodedev"
+          ]
+        },
+        "about": {
+          "@type": "Organization",
+          "name": "Canton Foundation",
+          "url": "https://canton.foundation/",
+          "sameAs": [
+            "https://github.com/canton-foundation"
+          ]
+        },
+        "isBasedOn": {
+          "@type": "SoftwareSourceCode",
+          "name": "canton-foundation/cips",
+          "codeRepository": "https://github.com/canton-foundation/cips"
+        }
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.10.0/styles/atom-one-dark.min.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

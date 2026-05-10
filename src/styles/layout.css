@@ -1,0 +1,75 @@
+/* Main layout */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 6px var(--side-w, 380px);
+  height: calc(100vh - 56px - 32px);
+  overflow: hidden;
+}
+
+.main {
+  overflow: hidden;
+  position: relative;
+  background: var(--bg);
+}
+
+/* Vertical drag handle between main and detail panel */
+.side-resizer {
+  position: relative;
+  cursor: col-resize;
+  background: transparent;
+  user-select: none;
+  transition: background 140ms ease;
+}
+.side-resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--line);
+  transition:
+    background 140ms ease,
+    width 140ms ease;
+}
+.side-resizer::after {
+  /* Subtle grip dots on hover */
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background: var(--line-3);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.side-resizer:hover::before,
+.side-resizer.dragging::before {
+  background: var(--accent, var(--fg-dim));
+  width: 2px;
+}
+.side-resizer:hover::after,
+.side-resizer.dragging::after {
+  opacity: 0.7;
+}
+.side-resizer.dragging {
+  background: rgba(255, 255, 255, 0.02);
+}
+body.is-resizing-side,
+body.is-resizing-side * {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.side {
+  overflow: hidden;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-1);
+  min-width: 0;
+}

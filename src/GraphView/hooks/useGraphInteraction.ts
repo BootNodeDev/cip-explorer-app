@@ -1,0 +1,207 @@
+import type * as d3 from "d3-force";
+import { type MutableRefObject, type RefObject, useRef, useState } from "react";
+import type { Cip } from "../../utils/types";
+import type {
+  DragState,
+  GraphLink,
+  GraphNode,
+  GraphState,
+  PanState,
+  Tip,
+  Transform,
+} from "../types";
+
+interface UseGraphInteractionOptions {
+  svgRef: RefObject<SVGSVGElement | null>;
+  stateRef: MutableRefObject<GraphState>;
+  simRef: MutableRefObject<d3.Simulation<GraphNode, GraphLink> | null>;
+  transform: Transform;
+  setTransform: (next: Transform) => void;
+  onSelect: (cip: Cip) => void;
+  // Pixel slop allowed before a mousedown→mousemove counts as a drag rather
+  // than a click. Keeps single-click selection robust to trackpad jitter.
+  dragThreshold?: number;
+  // Mild reheat applied to the simulation while a node is being pinned.
+  dragAlphaTarget?: number;
+}
+
+interface SvgHandlers {
+  onMouseDown: (event: React.MouseEvent<SVGSVGElement>) => void;
+  onMouseMove: (event: React.MouseEvent<SVGSVGElement>) => void;
+  onMouseUp: () => void;
+}
+
+interface NodeHandlers {
+  onMouseDown: (event: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
+  onClick: (event: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
+  onMouseEnter: (event: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
+  onMouseMove: (event: React.MouseEvent<SVGGElement>) => void;
+  onMouseLeave: () => void;
+}
+
+interface UseGraphInteractionApi {
+  tip: Tip | null;
+  svgHandlers: SvgHandlers;
+  nodeHandlers: NodeHandlers;
+}
+
+// Pan + drag + click + hover wiring for the graph SVG. Owns transient
+// gesture state (pan/drag refs, drag-vs-click threshold, hover tip) so the
+// host component only sees finished outcomes: a node click, a transform
+// update, a tip-position change.
+export function useGraphInteraction({
+  svgRef,
+  stateRef,
+  simRef,
+  transform,
+  setTransform,
+  onSelect,
+  dragThreshold = 3,
+  dragAlphaTarget = 0.12,
+}: UseGraphInteractionOptions): UseGraphInteractionApi {
+  const dragRef = useRef<DragState | null>(null);
+  const didDragRef = useRef(false);
+  const panRef = useRef<PanState | null>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
+
+  const onSvgMouseDown = (event: React.MouseEvent<SVGSVGElement>): void => {
+    const target = event.target as Element;
+    if (target === svgRef.current || target.tagName === "rect") {
+      panRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        sx: transform.x,
+        sy: transform.y,
+      };
+    }
+  };
+
+  const onSvgMouseMove = (event: React.MouseEvent<SVGSVGElement>): void => {
+    if (panRef.current) {
+      setTransform({
+        ...transform,
+        x: panRef.current.sx + (event.clientX - panRef.current.x),
+        y: panRef.current.sy + (event.clientY - panRef.current.y),
+      });
+      return;
+    }
+    if (dragRef.current == null) return;
+
+    const drag = dragRef.current;
+    if (
+      Math.abs(event.clientX - drag.startX) +
+        Math.abs(event.clientY - drag.startY) >
+      dragThreshold
+    ) {
+      didDragRef.current = true;
+    }
+
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    const centerX = stateRef.current.width / 2;
+    const centerY = stateRef.current.height / 2;
+    const worldX =
+      (event.clientX - rect.left - centerX - transform.x) / transform.k;
+    const worldY =
+      (event.clientY - rect.top - centerY - transform.y) / transform.k;
+
+    const draggedNode = stateRef.current.nodes.find(
+      (candidate) => candidate.id === drag.id,
+    );
+    if (!draggedNode) return;
+
+    // Pin via d3-force's fx/fy. Reheat mildly so neighbours drift toward
+    // the new layout instead of snapping to follow the drag.
+    draggedNode.fx = worldX;
+    draggedNode.fy = worldY;
+    if (simRef.current && simRef.current.alpha() < dragAlphaTarget) {
+      simRef.current.alphaTarget(dragAlphaTarget).restart();
+    }
+  };
+
+  const onSvgMouseUp = (): void => {
+    panRef.current = null;
+
+    if (dragRef.current != null && simRef.current) {
+      simRef.current.alphaTarget(0);
+      const drag = dragRef.current;
+      const draggedNode = stateRef.current.nodes.find(
+        (candidate) => candidate.id === drag.id,
+      );
+      if (draggedNode) {
+        draggedNode.fx = null;
+        draggedNode.fy = null;
+      }
+    }
+
+    dragRef.current = null;
+  };
+
+  const handleNodeMouseDown = (
+    event: React.MouseEvent<SVGGElement>,
+    node: GraphNode,
+  ): void => {
+    event.stopPropagation();
+    didDragRef.current = false;
+    dragRef.current = {
+      id: node.id,
+      startX: event.clientX,
+      startY: event.clientY,
+    };
+  };
+
+  const handleNodeClick = (
+    event: React.MouseEvent<SVGGElement>,
+    node: GraphNode,
+  ): void => {
+    event.stopPropagation();
+    if (didDragRef.current) return;
+    onSelect(node.cip);
+  };
+
+  const handleNodeMouseEnter = (
+    event: React.MouseEvent<SVGGElement>,
+    node: GraphNode,
+  ): void => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setTip({
+      x: event.clientX - rect.left + 12,
+      y: event.clientY - rect.top + 12,
+      cip: node.cip,
+    });
+  };
+
+  const handleNodeMouseMove = (event: React.MouseEvent<SVGGElement>): void => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setTip((current) =>
+      current
+        ? {
+            ...current,
+            x: event.clientX - rect.left + 12,
+            y: event.clientY - rect.top + 12,
+          }
+        : null,
+    );
+  };
+
+  const handleNodeMouseLeave = (): void => setTip(null);
+
+  return {
+    tip,
+    svgHandlers: {
+      onMouseDown: onSvgMouseDown,
+      onMouseMove: onSvgMouseMove,
+      onMouseUp: onSvgMouseUp,
+    },
+    nodeHandlers: {
+      onMouseDown: handleNodeMouseDown,
+      onClick: handleNodeClick,
+      onMouseEnter: handleNodeMouseEnter,
+      onMouseMove: handleNodeMouseMove,
+      onMouseLeave: handleNodeMouseLeave,
+    },
+  };
+}

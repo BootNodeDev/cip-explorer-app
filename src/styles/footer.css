@@ -1,0 +1,63 @@
+/* Site footer (attribution row) */
+.site-footer {
+  height: 32px;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, #0e1116 0%, #11151f 100%);
+  position: relative;
+  z-index: 50;
+}
+.site-footer-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--fg-mute);
+}
+.site-footer-attr {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.site-footer-attr a {
+  color: var(--fg-dim);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--line-2);
+  transition: color 0.12s;
+}
+.site-footer-attr a:hover,
+.site-footer-attr a:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  outline: none;
+}
+.site-footer-builtby {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.12s;
+}
+.site-footer-builtby:hover,
+.site-footer-builtby:focus-visible {
+  color: var(--accent);
+  outline: none;
+}
+.site-footer-builtby svg {
+  display: block;
+  flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .site-footer-attr {
+    font-size: 11px;
+  }
+  .site-footer-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+}

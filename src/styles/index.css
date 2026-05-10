@@ -1,0 +1,12 @@
+/* Stylesheet barrel. Order matters where the cascade does — base first
+   (vars, resets), then layout shells, then components. */
+
+@import "./base.css";
+@import "./topbar.css";
+@import "./layout.css";
+@import "./footer.css";
+@import "./grouped.css";
+@import "./graph.css";
+@import "./detail.css";
+@import "./markdown.css";
+@import "./lightbox.css";

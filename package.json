@@ -1,0 +1,41 @@
+{
+  "name": "cip-explorer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@11.0.9",
+  "engines": {
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome check src",
+    "lint:fix": "biome check --write src",
+    "format": "biome format --write src",
+    "typecheck": "tsc --noEmit",
+    "extract:legacy": "node scripts/extract-legacy-bodies.mjs"
+  },
+  "dependencies": {
+    "d3-force": "^3.0.0",
+    "highlight.js": "^11.10.0",
+    "marked": "^12.0.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "valibot": "1.4.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.14",
+    "@types/d3-force": "3.0.10",
+    "@types/react": "18.3.28",
+    "@types/react-dom": "18.3.7",
+    "@vitejs/plugin-react": "^4.3.4",
+    "pdf-parse": "2.4.5",
+    "typescript": "6.0.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.9"
+  }
+}
