@@ -1,15 +1,25 @@
-/* Topbar */
+/* Topbar. Outer band stacks rows; .topbar-row is the horizontal flex. */
+
 .topbar {
-  height: 56px;
-  border-bottom: 1px solid var(--line);
   display: flex;
-  align-items: center;
-  padding: 0 18px;
-  gap: 18px;
+  flex-direction: column;
+  border-bottom: 1px solid var(--line);
   background: linear-gradient(180deg, #11151f 0%, #0e1116 100%);
   position: relative;
-  z-index: 50;
+  /* Above the sheet scrim (80), below the sheet itself (90). */
+  z-index: 85;
 }
+.topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 18px;
+  height: 56px;
+}
+.topbar-row.row-2 {
+  display: none;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -39,6 +49,10 @@
 .brand-name {
   font-weight: 600;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 .brand-name .sub {
   color: var(--fg-mute);
@@ -167,4 +181,98 @@
   color: var(--fg-mute);
   font-size: 12px;
   font-family: "JetBrains Mono", monospace;
+}
+
+/* Tablet / short-height: hide brand sub + last-updated, narrow search. */
+@media (max-width: 900px), (max-height: 500px) {
+  .topbar-row {
+    gap: 10px;
+    padding: 0 12px;
+  }
+  .brand-name .sub {
+    display: none;
+  }
+  .search {
+    width: 160px;
+  }
+  .topbar-row .last-updated {
+    display: none;
+  }
+}
+
+/* Mobile: two rows. Row 1 = brand + view-toggle + ⋯. Row 2 = search + chips. */
+@media (max-width: 640px), (max-height: 500px) {
+  .topbar-row {
+    gap: 8px;
+    padding: 0 12px;
+    height: 44px;
+  }
+  .topbar-row.row-1 {
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-row.row-2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: visible;
+  }
+  .brand {
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+  }
+  .brand-name {
+    font-size: 13px;
+  }
+  .brand-mark {
+    flex: none;
+  }
+  .topbar-row .seg {
+    flex: none;
+  }
+  .topbar-row .seg button {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .topbar .icon-btn {
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--fg-dim);
+    font-size: 16px;
+    flex: none;
+  }
+  .topbar .icon-btn[aria-pressed="true"],
+  .topbar .icon-btn.active {
+    color: var(--fg);
+    background: var(--bg-3);
+  }
+  .topbar-row.row-2 .search {
+    width: auto;
+    flex: 1 1 140px;
+    min-width: 120px;
+    padding: 4px 10px;
+  }
+  .topbar .desktop-only.seg {
+    display: none;
+  }
+}
+
+/* Narrowest phones: drop brand text, keep the mark. */
+@media (max-width: 360px) {
+  .brand-name {
+    display: none;
+  }
+}
+
+/* Short-height: compress row height so the topbar doesn't eat the canvas. */
+@media (max-height: 500px) {
+  .topbar-row {
+    height: 40px;
+  }
 }

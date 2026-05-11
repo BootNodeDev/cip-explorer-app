@@ -1,0 +1,155 @@
+/* Bottom sheet. Height set via --sheet-h (useBottomSheet); auto-snap fits content. */
+
+.bs-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 80;
+  animation: bs-fade 160ms ease;
+}
+.bs-scrim[data-dragging] {
+  animation: none;
+}
+
+.bs-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  background: var(--bg-1);
+  border-top: 1px solid var(--line);
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+  height: var(--sheet-h, 0);
+  /* Caps full-snap below the topbar; mobile/landscape override below. */
+  max-height: calc(100svh - 56px);
+  display: flex;
+  flex-direction: column;
+  transition:
+    height 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+  visibility: hidden;
+}
+.bs-sheet.bs-open {
+  pointer-events: auto;
+  visibility: visible;
+}
+.bs-sheet.bs-auto {
+  height: auto;
+  max-height: 80svh;
+}
+
+.bs-grabber {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+.bs-grabber:active {
+  cursor: grabbing;
+}
+.bs-grabber-bar {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-2);
+}
+
+.bs-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@keyframes bs-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Overflow menu uses bs-auto */
+.overflow-menu {
+  padding: 4px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.overflow-menu h4 {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-mute);
+}
+.overflow-menu-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.overflow-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-2);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--fg);
+}
+.overflow-menu-row a {
+  color: var(--accent-2);
+  text-decoration: none;
+}
+.overflow-menu-row a:hover {
+  text-decoration: underline;
+}
+.overflow-menu-row button {
+  padding: 6px 12px;
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 500;
+}
+.overflow-menu-row button:hover {
+  background: var(--line);
+}
+.overflow-menu-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.overflow-menu-builtby {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-dim);
+  text-decoration: none;
+}
+
+/* Two-row mobile topbar: 88px portrait, 80px landscape. */
+@media (max-width: 640px) {
+  .bs-sheet {
+    max-height: calc(100svh - 88px);
+  }
+}
+@media (max-height: 500px) {
+  .bs-sheet {
+    max-height: calc(100svh - 80px);
+  }
+}

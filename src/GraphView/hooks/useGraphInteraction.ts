@@ -18,25 +18,32 @@ interface UseGraphInteractionOptions {
   transform: Transform;
   setTransform: (next: Transform) => void;
   onSelect: (cip: Cip) => void;
-  // Pixel slop allowed before a mousedown→mousemove counts as a drag rather
-  // than a click. Keeps single-click selection robust to trackpad jitter.
+  // Pixel slop allowed before a pointerdown→pointermove counts as a drag rather
+  // than a click. Keeps single-tap selection robust to finger/trackpad jitter.
   dragThreshold?: number;
   // Mild reheat applied to the simulation while a node is being pinned.
   dragAlphaTarget?: number;
 }
 
 interface SvgHandlers {
-  onMouseDown: (event: React.MouseEvent<SVGSVGElement>) => void;
-  onMouseMove: (event: React.MouseEvent<SVGSVGElement>) => void;
-  onMouseUp: () => void;
+  onPointerDown: (event: React.PointerEvent<SVGSVGElement>) => void;
+  onPointerMove: (event: React.PointerEvent<SVGSVGElement>) => void;
+  onPointerUp: (event: React.PointerEvent<SVGSVGElement>) => void;
+  onPointerCancel: (event: React.PointerEvent<SVGSVGElement>) => void;
 }
 
 interface NodeHandlers {
-  onMouseDown: (event: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
+  onPointerDown: (
+    event: React.PointerEvent<SVGGElement>,
+    node: GraphNode,
+  ) => void;
   onClick: (event: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
-  onMouseEnter: (event: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
-  onMouseMove: (event: React.MouseEvent<SVGGElement>) => void;
-  onMouseLeave: () => void;
+  onPointerEnter: (
+    event: React.PointerEvent<SVGGElement>,
+    node: GraphNode,
+  ) => void;
+  onPointerMove: (event: React.PointerEvent<SVGGElement>) => void;
+  onPointerLeave: () => void;
 }
 
 interface UseGraphInteractionApi {
@@ -48,7 +55,7 @@ interface UseGraphInteractionApi {
 // Pan + drag + click + hover wiring for the graph SVG. Owns transient
 // gesture state (pan/drag refs, drag-vs-click threshold, hover tip) so the
 // host component only sees finished outcomes: a node click, a transform
-// update, a tip-position change.
+// update, a tip-position change. Touch devices skip the hover tip.
 export function useGraphInteraction({
   svgRef,
   stateRef,
@@ -64,7 +71,7 @@ export function useGraphInteraction({
   const panRef = useRef<PanState | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
 
-  const onSvgMouseDown = (event: React.MouseEvent<SVGSVGElement>): void => {
+  const onSvgPointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
     const target = event.target as Element;
     if (target === svgRef.current || target.tagName === "rect") {
       panRef.current = {
@@ -76,7 +83,7 @@ export function useGraphInteraction({
     }
   };
 
-  const onSvgMouseMove = (event: React.MouseEvent<SVGSVGElement>): void => {
+  const onSvgPointerMove = (event: React.PointerEvent<SVGSVGElement>): void => {
     if (panRef.current) {
       setTransform({
         ...transform,
@@ -120,7 +127,7 @@ export function useGraphInteraction({
     }
   };
 
-  const onSvgMouseUp = (): void => {
+  const onSvgPointerUp = (): void => {
     panRef.current = null;
 
     if (dragRef.current != null && simRef.current) {
@@ -138,8 +145,8 @@ export function useGraphInteraction({
     dragRef.current = null;
   };
 
-  const handleNodeMouseDown = (
-    event: React.MouseEvent<SVGGElement>,
+  const handleNodePointerDown = (
+    event: React.PointerEvent<SVGGElement>,
     node: GraphNode,
   ): void => {
     event.stopPropagation();
@@ -160,10 +167,11 @@ export function useGraphInteraction({
     onSelect(node.cip);
   };
 
-  const handleNodeMouseEnter = (
-    event: React.MouseEvent<SVGGElement>,
+  const handleNodePointerEnter = (
+    event: React.PointerEvent<SVGGElement>,
     node: GraphNode,
   ): void => {
+    if (event.pointerType === "touch") return;
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return;
     setTip({
@@ -173,7 +181,10 @@ export function useGraphInteraction({
     });
   };
 
-  const handleNodeMouseMove = (event: React.MouseEvent<SVGGElement>): void => {
+  const handleNodePointerMove = (
+    event: React.PointerEvent<SVGGElement>,
+  ): void => {
+    if (event.pointerType === "touch") return;
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return;
     setTip((current) =>
@@ -187,21 +198,22 @@ export function useGraphInteraction({
     );
   };
 
-  const handleNodeMouseLeave = (): void => setTip(null);
+  const handleNodePointerLeave = (): void => setTip(null);
 
   return {
     tip,
     svgHandlers: {
-      onMouseDown: onSvgMouseDown,
-      onMouseMove: onSvgMouseMove,
-      onMouseUp: onSvgMouseUp,
+      onPointerDown: onSvgPointerDown,
+      onPointerMove: onSvgPointerMove,
+      onPointerUp: onSvgPointerUp,
+      onPointerCancel: onSvgPointerUp,
     },
     nodeHandlers: {
-      onMouseDown: handleNodeMouseDown,
+      onPointerDown: handleNodePointerDown,
       onClick: handleNodeClick,
-      onMouseEnter: handleNodeMouseEnter,
-      onMouseMove: handleNodeMouseMove,
-      onMouseLeave: handleNodeMouseLeave,
+      onPointerEnter: handleNodePointerEnter,
+      onPointerMove: handleNodePointerMove,
+      onPointerLeave: handleNodePointerLeave,
     },
   };
 }

@@ -1,8 +1,9 @@
-/* Main layout */
+/* Breakpoints: see architecture.md > Responsive. */
+
 .layout {
   display: grid;
   grid-template-columns: 1fr 6px var(--side-w, 380px);
-  height: calc(100vh - 56px - 32px);
+  height: calc(100svh - 56px - 32px);
   overflow: hidden;
 }
 
@@ -43,7 +44,7 @@
   height: 22px;
   transform: translate(-50%, -50%);
   border-radius: 2px;
-  background: var(--line-3);
+  background: var(--line-2);
   opacity: 0;
   transition: opacity 140ms ease;
 }
@@ -72,4 +73,71 @@ body.is-resizing-side * {
   flex-direction: column;
   background: var(--bg-1);
   min-width: 0;
+}
+
+/* Tablet: fixed 60/40, no resize handle */
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr 6px 40%;
+  }
+  .side-resizer {
+    pointer-events: none;
+  }
+  .side-resizer::after {
+    display: none;
+  }
+}
+
+/* Mobile (portrait OR short-height landscape): single column. */
+@media (max-width: 640px), (max-height: 500px) {
+  .layout:not(.layout-mobile-graph-split) {
+    grid-template-columns: 1fr;
+    height: calc(100svh - 88px);
+  }
+  .layout:not(.layout-mobile-graph-split) .side-resizer,
+  .layout:not(.layout-mobile-graph-split) .side {
+    display: none;
+  }
+}
+
+/* Mobile graph + selected CIP: stacked panes (graph top, detail bottom). */
+.layout.layout-mobile-graph-split {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+  height: calc(100svh - 88px);
+}
+.layout.layout-mobile-graph-split .side {
+  display: flex;
+  border-left: none;
+  border-top: 1px solid var(--line);
+}
+
+/* Side is the scroll container so the header scrolls with the body. */
+.mobile-graph-split-side {
+  display: block;
+  overflow-y: auto;
+}
+.mobile-graph-split-side .detail {
+  display: block;
+  overflow: visible;
+}
+.mobile-graph-split-side .detail-header {
+  position: static;
+}
+.mobile-graph-split-side .detail-content {
+  overflow: visible;
+  flex: none;
+}
+
+/* Landscape phone: side-by-side instead of stacked. */
+@media (max-height: 500px) {
+  .layout.layout-mobile-graph-split {
+    grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: calc(100svh - 80px);
+  }
+  .layout.layout-mobile-graph-split .side {
+    border-top: none;
+    border-left: 1px solid var(--line);
+  }
 }

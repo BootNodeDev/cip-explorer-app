@@ -1,10 +1,20 @@
 # CIP Explorer
 
-Interactive browser for the [Canton Improvement Proposals](https://github.com/canton-foundation/cips) corpus.
+Interactive browser for the [Canton Improvement Proposals](https://github.com/canton-foundation/cips) corpus. Works on desktop, tablet, and phones (portrait + landscape).
 
 | Grouped view | Graph view |
 |---|---|
 | ![Grouped view — cards organised by status](docs/screenshots/grouped-view.png) | ![Graph view — d3-force layout of CIP relationships](docs/screenshots/graph-view.png) |
+
+### On mobile
+
+| Grouped + filters (portrait) | Detail sheet over list |
+|---|---|
+| ![Mobile portrait — grouped list with status filter strip and chevron toggle](docs/screenshots/responsive/mobile-portrait-list.png) | ![Mobile portrait — bottom sheet showing CIP detail over the grouped list](docs/screenshots/responsive/mobile-portrait-sheet.png) |
+
+| Graph split-pane (portrait) | Graph split-pane (landscape) |
+|---|---|
+| ![Mobile portrait — graph in top half auto-zoomed to selected neighbourhood, detail panel in bottom half](docs/screenshots/responsive/mobile-graph-split-portrait.png) | ![Mobile landscape — horizontal split: graph left auto-zoomed to neighbourhood, detail right](docs/screenshots/responsive/mobile-graph-split-landscape.png) |
 
 ## Requirements
 

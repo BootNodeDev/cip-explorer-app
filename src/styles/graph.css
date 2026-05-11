@@ -10,6 +10,7 @@
   height: 100%;
   display: block;
   cursor: grab;
+  touch-action: none;
 }
 .graph-svg:active {
   cursor: grabbing;
@@ -271,4 +272,87 @@
 .tip .t-title {
   color: var(--fg);
   margin-top: 2px;
+}
+
+/* Mobile: 40px tap targets on zoom buttons. */
+@media (max-width: 640px), (max-height: 500px) {
+  .graph-toolbar .btn {
+    min-width: 40px;
+    min-height: 40px;
+    font-size: 14px;
+    padding: 8px 10px;
+  }
+}
+
+/* Mobile / tablet: floating tool buttons that open the filter + legend sheets. */
+.graph-tools {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 6;
+}
+.graph-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: rgba(20, 25, 35, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--fg-dim);
+  font-size: 12px;
+  font-weight: 500;
+}
+.graph-tool-btn:hover {
+  color: var(--fg);
+  border-color: var(--line-2);
+}
+
+/* In a sheet, the legend / filter-bar drop absolute positioning. */
+.bs-content .graph-tool-sheet {
+  padding: 4px 16px 24px;
+}
+.bs-content .graph-tool-sheet .graph-legend,
+.bs-content .graph-tool-sheet .status-filter-bar {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  border: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  width: 100%;
+  font-size: 13px;
+}
+.bs-content .graph-tool-sheet .status-filter-bar {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.bs-content .graph-tool-sheet .status-chips {
+  flex-wrap: wrap;
+}
+.bs-content .graph-tool-sheet .legend-row,
+.bs-content .graph-tool-sheet .legend-row-wrap .legend-btn {
+  font-size: 12px;
+  margin: 2px 0;
+}
+
+/* Below desktop: zoom toolbar moves to bottom-right; on-canvas overlays hide. */
+@media (max-width: 900px), (max-height: 500px) {
+  .graph-toolbar {
+    top: auto;
+    left: auto;
+    bottom: 16px;
+    right: 16px;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .graph-wrap > .graph-filter-bar,
+  .graph-wrap > .graph-legend {
+    display: none;
+  }
 }

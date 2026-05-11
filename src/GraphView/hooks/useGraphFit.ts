@@ -1,7 +1,7 @@
 /* biome-ignore-all lint/correctness/useExhaustiveDependencies: the auto-refit useEffect at the bottom of this hook accepts a parameterised deps array (`refitDeps`), which Biome rejects as "not a literal". The hook is the right home for the trigger logic; the suppression is the price. */
 
 import { type MutableRefObject, useEffect, useRef } from "react";
-import type { GraphState, Transform } from "../types";
+import type { GraphNode, GraphState, Transform } from "../types";
 
 interface FitOptions {
   animate?: boolean;
@@ -28,6 +28,11 @@ interface UseGraphFitOptions {
 interface UseGraphFitApi {
   tweenTo: (target: Transform, duration?: number) => void;
   fitToVisible: (options?: FitOptions) => void;
+  // Fit to a filtered subset (e.g. selection + neighbours).
+  fitToNodes: (
+    predicate: (node: GraphNode) => boolean,
+    options?: FitOptions,
+  ) => void;
 }
 
 interface Bounds {
@@ -86,16 +91,13 @@ export function useGraphFit({
     tweenRef.current = requestAnimationFrame(step);
   };
 
-  const fitToVisible = ({ animate = true }: FitOptions = {}): void => {
-    const allNodes = stateRef.current.nodes;
-    if (!allNodes?.length) return;
+  const fitToSubset = (
+    subset: readonly GraphNode[],
+    animate: boolean,
+  ): void => {
+    if (!subset.length) return;
 
-    const visibleNodes = allNodes.filter(
-      (node) => !hiddenGroups.has(node.group),
-    );
-    if (!visibleNodes.length) return;
-
-    const bounds = visibleNodes.reduce<Bounds>((acc, node) => {
+    const bounds = subset.reduce<Bounds>((acc, node) => {
       const x = node.x ?? 0;
       const y = node.y ?? 0;
       return {
@@ -138,6 +140,30 @@ export function useGraphFit({
     }
   };
 
+  const fitToVisible = ({ animate = true }: FitOptions = {}): void => {
+    const allNodes = stateRef.current.nodes;
+    if (!allNodes?.length) return;
+    const visibleNodes = allNodes.filter(
+      (node) => !hiddenGroups.has(node.group),
+    );
+    fitToSubset(visibleNodes, animate);
+  };
+
+  const fitToNodes = (
+    predicate: (node: GraphNode) => boolean,
+    { animate = true }: FitOptions = {},
+  ): void => {
+    const allNodes = stateRef.current.nodes;
+    if (!allNodes?.length) return;
+    const subset = allNodes.filter(predicate);
+    if (!subset.length) {
+      // Empty predicate: fall back rather than leaving the camera adrift.
+      fitToVisible({ animate });
+      return;
+    }
+    fitToSubset(subset, animate);
+  };
+
   useEffect(() => {
     if (!stateRef.current.nodes.length) return;
     if (!stateRef.current.didInitialFit) return;
@@ -146,5 +172,5 @@ export function useGraphFit({
     return () => clearTimeout(timeoutId);
   }, refitDeps ?? []);
 
-  return { tweenTo, fitToVisible };
+  return { tweenTo, fitToVisible, fitToNodes };
 }

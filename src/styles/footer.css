@@ -61,3 +61,11 @@
     gap: 8px;
   }
 }
+
+/* Mobile (portrait or landscape phone): footer hidden; its content lives in
+   the overflow menu instead. */
+@media (max-width: 640px), (max-height: 500px) {
+  .site-footer {
+    display: none;
+  }
+}

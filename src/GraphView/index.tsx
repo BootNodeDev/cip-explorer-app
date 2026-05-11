@@ -1,10 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import BottomSheet from "../components/BottomSheet";
 import {
   type SetStatusFilter,
   type StatusFilter,
   StatusFilterBar,
 } from "../components/StatusFilterBar";
 import { useElementSize } from "../hooks/useElementSize";
+import { useViewportBreakpoint } from "../hooks/useViewportBreakpoint";
 import type { Cip } from "../utils/types";
 import { buildGraph } from "./buildGraph";
 import { Edges } from "./Edges";
@@ -59,6 +61,12 @@ function GraphView({
   );
   const [showMentions, setShowMentions] = useState(true);
 
+  // At ≤900px the legend and status-filter panels are hidden in the canvas
+  // and accessed via floating tool buttons that open bottom sheets instead.
+  const breakpoint = useViewportBreakpoint();
+  const sheetsEnabled = breakpoint !== "desktop";
+  const [openSheet, setOpenSheet] = useState<"filter" | "legend" | null>(null);
+
   const { nodes, links } = useMemo(() => buildGraph(cips), [cips]);
 
   const { width: viewWidth, height: viewHeight } = useElementSize(wrapRef, {
@@ -68,7 +76,7 @@ function GraphView({
     },
   });
 
-  const { fitToVisible } = useGraphFit({
+  const { fitToVisible, fitToNodes } = useGraphFit({
     stateRef,
     transform,
     setTransform,
@@ -83,11 +91,30 @@ function GraphView({
     ],
   });
 
+  const adjacentIds = useAdjacentNodeIds(selectedId, links);
+  const searchMatchIds = useSearchMatchIds(searchQuery, nodes);
+
+  // Mobile + selection -> zoom to neighbourhood. Else -> fit whole corpus.
+  const fitForCurrentState = useCallback(
+    (animate = true): void => {
+      if (breakpoint === "mobile" && selectedId != null) {
+        fitToNodes(
+          (node) =>
+            node.id === selectedId || (adjacentIds?.has(node.id) ?? false),
+          { animate },
+        );
+        return;
+      }
+      fitToVisible({ animate });
+    },
+    [breakpoint, selectedId, adjacentIds, fitToNodes, fitToVisible],
+  );
+
   const simRef = useGraphSimulation({
     nodes,
     links,
     stateRef,
-    onInitialFit: () => fitToVisible({ animate: false }),
+    onInitialFit: () => fitForCurrentState(false),
   });
 
   useWheelZoom({
@@ -108,8 +135,14 @@ function GraphView({
     onSelect,
   });
 
-  const adjacentIds = useAdjacentNodeIds(selectedId, links);
-  const searchMatchIds = useSearchMatchIds(searchQuery, nodes);
+  // Re-fit on selection/viewport changes, only after the simulation's
+  // initial fit has run (otherwise its own onInitialFit overrides ours).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fitForCurrentState is a fresh closure each render; deps are the user-visible inputs that should trigger a re-fit.
+  useEffect(() => {
+    if (!stateRef.current.didInitialFit) return;
+    const t = setTimeout(() => fitForCurrentState(true), 100);
+    return () => clearTimeout(t);
+  }, [selectedId, breakpoint, viewWidth, viewHeight]);
 
   const zoomIn = (): void =>
     setTransform({
@@ -148,7 +181,9 @@ function GraphView({
           ⤢ Fit
         </button>
       </div>
-      {setStatusFilter && (
+
+      {/* Desktop: filter bar overlays the top-right of the canvas. */}
+      {!sheetsEnabled && setStatusFilter && (
         <StatusFilterBar
           cips={cips}
           allCips={allCips}
@@ -157,16 +192,43 @@ function GraphView({
           className="graph-filter-bar"
         />
       )}
+
+      {/* Mobile / tablet: floating tool buttons; the actual filter and
+          legend live inside bottom sheets opened on tap. */}
+      {sheetsEnabled && (
+        <div className="graph-tools">
+          <button
+            type="button"
+            className="graph-tool-btn"
+            onClick={() => setOpenSheet("filter")}
+            aria-label="Filters"
+            title="Filters"
+          >
+            ◧ Filters
+          </button>
+          <button
+            type="button"
+            className="graph-tool-btn"
+            onClick={() => setOpenSheet("legend")}
+            aria-label="Legend"
+            title="Legend"
+          >
+            ☱ Legend
+          </button>
+        </div>
+      )}
+
       {/* biome-ignore lint/a11y/noSvgWithoutTitle: a <title> child renders as a native browser tooltip on hover, conflicting with the custom node tooltip; the role + aria-label provide the accessible name without that side-effect. */}
       <svg
         ref={svgRef}
         className="graph-svg"
         role="img"
         aria-label="CIP relationship graph"
-        onMouseDown={svgHandlers.onMouseDown}
-        onMouseMove={svgHandlers.onMouseMove}
-        onMouseUp={svgHandlers.onMouseUp}
-        onMouseLeave={svgHandlers.onMouseUp}
+        onPointerDown={svgHandlers.onPointerDown}
+        onPointerMove={svgHandlers.onPointerMove}
+        onPointerUp={svgHandlers.onPointerUp}
+        onPointerCancel={svgHandlers.onPointerCancel}
+        onPointerLeave={svgHandlers.onPointerCancel}
       >
         <defs>
           <marker
@@ -230,11 +292,11 @@ function GraphView({
             linkSet={adjacentIds}
             searchSet={searchMatchIds}
             selectedId={selectedId}
-            onMouseDown={nodeHandlers.onMouseDown}
+            onPointerDown={nodeHandlers.onPointerDown}
             onClick={nodeHandlers.onClick}
-            onMouseEnter={nodeHandlers.onMouseEnter}
-            onMouseMove={nodeHandlers.onMouseMove}
-            onMouseLeave={nodeHandlers.onMouseLeave}
+            onPointerEnter={nodeHandlers.onPointerEnter}
+            onPointerMove={nodeHandlers.onPointerMove}
+            onPointerLeave={nodeHandlers.onPointerLeave}
           />
         </g>
       </svg>
@@ -246,13 +308,58 @@ function GraphView({
           <div className="t-title">{tip.cip.title}</div>
         </div>
       )}
-      <Legend
-        cips={cips}
-        hiddenGroups={hiddenGroups}
-        setHiddenGroups={setHiddenGroups}
-        showMentions={showMentions}
-        setShowMentions={setShowMentions}
-      />
+
+      {/* Desktop: legend overlays the bottom-left of the canvas. */}
+      {!sheetsEnabled && (
+        <Legend
+          cips={cips}
+          hiddenGroups={hiddenGroups}
+          setHiddenGroups={setHiddenGroups}
+          showMentions={showMentions}
+          setShowMentions={setShowMentions}
+        />
+      )}
+
+      {/* Mobile / tablet: legend + filter sheets. */}
+      {sheetsEnabled && (
+        <BottomSheet
+          open={openSheet === "filter"}
+          snap="auto"
+          onSnapChange={() => {}}
+          onDismiss={() => setOpenSheet(null)}
+          ariaLabel="Status filter"
+        >
+          <div className="graph-tool-sheet">
+            {setStatusFilter && (
+              <StatusFilterBar
+                cips={cips}
+                allCips={allCips}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+              />
+            )}
+          </div>
+        </BottomSheet>
+      )}
+      {sheetsEnabled && (
+        <BottomSheet
+          open={openSheet === "legend"}
+          snap="auto"
+          onSnapChange={() => {}}
+          onDismiss={() => setOpenSheet(null)}
+          ariaLabel="Graph legend"
+        >
+          <div className="graph-tool-sheet">
+            <Legend
+              cips={cips}
+              hiddenGroups={hiddenGroups}
+              setHiddenGroups={setHiddenGroups}
+              showMentions={showMentions}
+              setShowMentions={setShowMentions}
+            />
+          </div>
+        </BottomSheet>
+      )}
     </div>
   );
 }

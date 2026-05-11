@@ -1,15 +1,15 @@
 import { groupColor } from "../utils/colors";
 import type { GraphNode } from "./types";
 
-interface NodeMouseHandlers {
-  onMouseDown: (e: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
+interface NodePointerHandlers {
+  onPointerDown: (e: React.PointerEvent<SVGGElement>, node: GraphNode) => void;
   onClick: (e: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
-  onMouseEnter: (e: React.MouseEvent<SVGGElement>, node: GraphNode) => void;
-  onMouseMove: (e: React.MouseEvent<SVGGElement>) => void;
-  onMouseLeave: () => void;
+  onPointerEnter: (e: React.PointerEvent<SVGGElement>, node: GraphNode) => void;
+  onPointerMove: (e: React.PointerEvent<SVGGElement>) => void;
+  onPointerLeave: () => void;
 }
 
-interface NodesProps extends NodeMouseHandlers {
+interface NodesProps extends NodePointerHandlers {
   nodes: GraphNode[];
   hiddenGroups: Set<string>;
   linkSet: Set<number> | null;
@@ -23,11 +23,11 @@ export function Nodes({
   linkSet,
   searchSet,
   selectedId,
-  onMouseDown,
+  onPointerDown,
   onClick,
-  onMouseEnter,
-  onMouseMove,
-  onMouseLeave,
+  onPointerEnter,
+  onPointerMove,
+  onPointerLeave,
 }: NodesProps) {
   return (
     <>
@@ -46,12 +46,16 @@ export function Nodes({
             transform={`translate(${n.x},${n.y})`}
             opacity={dim ? 0.25 : 1}
             style={{ cursor: "pointer" }}
-            onMouseDown={(e) => onMouseDown(e, n)}
+            onPointerDown={(e) => onPointerDown(e, n)}
             onClick={(e) => onClick(e, n)}
-            onMouseEnter={(e) => onMouseEnter(e, n)}
-            onMouseMove={onMouseMove}
-            onMouseLeave={onMouseLeave}
+            onPointerEnter={(e) => onPointerEnter(e, n)}
+            onPointerMove={onPointerMove}
+            onPointerLeave={onPointerLeave}
           >
+            {/* Invisible 22px-radius hit ring so touch gets a 44px tap target
+                without enlarging the visible node. Sits underneath the visible
+                circle so the look is unchanged. */}
+            <circle r={22} fill="transparent" pointerEvents="all" />
             <circle
               r={n.r + (isSel ? 4 : 0)}
               style={{

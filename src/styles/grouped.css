@@ -13,6 +13,11 @@
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
+/* Mobile-only chevron replacing the dual expand/collapse-all buttons.
+   Hidden by default; shown via the ≤640 media query at the end of this file. */
+.group-expand-toggle {
+  display: none;
+}
 .group-controls label {
   color: var(--fg-mute);
   font-size: 11px;
@@ -319,4 +324,80 @@
 .pill.pill-refs {
   color: var(--accent-2);
   border-color: color-mix(in srgb, var(--accent-2) 30%, transparent);
+}
+
+/* Tablet & smaller: tighten paddings */
+@media (max-width: 900px) {
+  .group-scroll {
+    padding: 18px 18px 60px 18px;
+  }
+  .group-controls {
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+  }
+}
+
+/* Mobile: chips scroll inside .group-controls-scroll; chevron is a sibling so
+   it stays visible at the right edge regardless of scroll offset. */
+@media (max-width: 640px), (max-height: 500px) {
+  .group-scroll {
+    padding: 12px 12px 40px 12px;
+    /* scrollIntoView() lands the card above the half-snap sheet. */
+    scroll-padding-bottom: 60svh;
+  }
+  .group-controls {
+    flex-wrap: nowrap;
+    overflow: visible;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .group-controls-scroll {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .group-controls-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .group-controls-scroll .status-filter-bar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .group-controls-scroll .status-chips {
+    flex-wrap: nowrap;
+  }
+  .group-controls-scroll .status-chip {
+    flex: none;
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+  .group-controls-scroll .status-filter-count {
+    flex: none;
+    font-size: 11px;
+  }
+  .group-controls > .group-expand-toggle {
+    flex: none;
+    width: 36px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--fg-dim);
+  }
+  .group-controls > .group-expand-toggle:hover {
+    color: var(--fg);
+    border-color: var(--line-2);
+  }
+  .group-controls .group-expand-all-pair {
+    display: none;
+  }
+  .cip-grid {
+    grid-template-columns: 1fr;
+  }
 }

@@ -212,14 +212,18 @@ export function GroupedView({
   return (
     <div className="group-scroll" ref={scrollRootRef}>
       <div className="group-controls">
-        <StatusFilterBar
-          cips={cips}
-          allCips={allCips}
-          statusFilter={statusFilter}
-          setStatusFilter={setStatusFilter}
-        />
-        <span style={{ flex: 1 }}></span>
-        <span className="legend-toggle" title="Expand or collapse all groups">
+        <div className="group-controls-scroll">
+          <StatusFilterBar
+            cips={cips}
+            allCips={allCips}
+            statusFilter={statusFilter}
+            setStatusFilter={setStatusFilter}
+          />
+        </div>
+        <span
+          className="legend-toggle group-expand-all-pair"
+          title="Expand or collapse all groups"
+        >
           <button
             type="button"
             className={`legend-tog${allExpanded ? " on" : ""}`}
@@ -235,6 +239,31 @@ export function GroupedView({
             collapse all
           </button>
         </span>
+        <button
+          type="button"
+          className="group-expand-toggle"
+          onClick={() => (allCollapsed ? expandAll() : collapseAll())}
+          aria-label={
+            allCollapsed ? "Expand all groups" : "Collapse all groups"
+          }
+          title={allCollapsed ? "Expand all" : "Collapse all"}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d={allCollapsed ? "M3 5 L7 9 L11 5" : "M3 9 L7 5 L11 9"}
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       </div>
       {matches.length > 0 && (
         <div className="group-section group-section-matches">

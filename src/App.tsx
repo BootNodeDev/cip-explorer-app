@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as v from "valibot";
+import type { Snap } from "./components/BottomSheet/useBottomSheet";
 import Footer from "./components/Footer";
 import { type GroupBy, GroupedView } from "./components/GroupedView";
+import MobileOverlays from "./components/MobileOverlays";
 import type { StatusFilter } from "./components/StatusFilterBar";
+import Topbar from "./components/Topbar";
 import DetailPanel from "./DetailPanel";
 import GraphView from "./GraphView";
 import { useSideWidth } from "./hooks/useSideWidth";
-import { DATA_REPO } from "./utils/config";
+import { useViewportBreakpoint } from "./hooks/useViewportBreakpoint";
 import { fetchAllCIPs } from "./utils/fetcher";
 import { FetchResultSchema } from "./utils/schemas";
 import type { Cip, FetchError, FetchProgress } from "./utils/types";
@@ -14,6 +17,32 @@ import type { Cip, FetchError, FetchProgress } from "./utils/types";
 const CACHE_KEY = "cip-explorer.cache.v5";
 
 type View = "groups" | "graph";
+
+function readHashNum(): number | null {
+  try {
+    const m = (window.location.hash || "").match(/^#cip-(\d+)$/i);
+    if (m?.[1] !== undefined) {
+      const n = parseInt(m[1], 10);
+      if (Number.isFinite(n)) return n;
+    }
+  } catch (_e) {
+    /* ignore */
+  }
+  return null;
+}
+
+function formatFetchedRel(fetchedAt: string | null): string {
+  if (!fetchedAt) return "";
+  const d = new Date(fetchedAt);
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60) return "just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${d.toLocaleDateString()} ${d.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  })}`;
+}
 
 function App() {
   const [cips, setCips] = useState<Cip[]>([]);
@@ -31,20 +60,13 @@ function App() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
     () => new Set(),
   );
-  const [selectedNum, setSelectedNum] = useState<number | null>(() => {
-    // Initialize from URL hash so deep links (#cip-0103) hydrate on first paint.
-    try {
-      const m = (window.location.hash || "").match(/^#cip-(\d+)$/i);
-      if (m && m[1] !== undefined) {
-        const n = parseInt(m[1], 10);
-        if (Number.isFinite(n)) return n;
-      }
-    } catch (_e) {
-      /* ignore */
-    }
-    return null;
-  });
+  const [selectedNum, setSelectedNum] = useState<number | null>(readHashNum);
   const [fetchError, setFetchError] = useState<string | null>(null);
+
+  const breakpoint = useViewportBreakpoint();
+  const isMobile = breakpoint === "mobile";
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const [sheetSnap, setSheetSnap] = useState<Snap>("half");
 
   const {
     sideWidth,
@@ -63,10 +85,7 @@ function App() {
   const selected =
     selectedNum != null ? (byNum.get(selectedNum) ?? null) : null;
 
-  // Status filter HIDES non-matching CIPs (since chip counts and "X of Y" only
-  // make sense when the dataset is narrowed). Search instead DIMS non-matching
-  // entries — the user keeps full context and can see how their query relates
-  // to the rest of the corpus instead of finding a single isolated node.
+  // Status filter HIDES; search DIMS (handled per-view, not here).
   const filtered = useMemo<Cip[]>(() => {
     if (!statusFilter.size) return cips;
     return cips.filter((c) => statusFilter.has((c.status || "").toLowerCase()));
@@ -74,10 +93,7 @@ function App() {
 
   const searchQuery = search.trim().toLowerCase();
 
-  // Global keyboard shortcuts.
-  //   Esc → clear current selection
-  //   /   → focus the search input (skipped when already typing in a field)
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") {
@@ -125,9 +141,7 @@ function App() {
     }
   }, []);
 
-  // Load from cache if present. Valibot validates + back-fills defaults for
-  // fields older serialised caches may lack (e.g. refs.mentions); on any
-  // schema violation or JSON parse failure we fall through to a fresh fetch.
+  // Cache hydration; any parse failure falls through to a fresh fetch.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(CACHE_KEY);
@@ -147,25 +161,17 @@ function App() {
     refresh();
   }, [refresh]);
 
-  // Hash-based deep linking: #cip-0042 selects CIP 42. Two-way sync.
+  // Hash -> selectedNum (mount + back/forward).
   useEffect(() => {
     const readHash = (): void => {
-      const m = (window.location.hash || "").match(/^#cip-(\d+)$/i);
-      if (m && m[1] !== undefined) {
-        const n = parseInt(m[1], 10);
-        setSelectedNum((prev) => (prev === n ? prev : n));
-      } else {
-        setSelectedNum((prev) => (prev == null ? prev : null));
-      }
+      const n = readHashNum();
+      setSelectedNum((prev) => (prev === n ? prev : n));
     };
     readHash();
     window.addEventListener("hashchange", readHash);
     return () => window.removeEventListener("hashchange", readHash);
   }, []);
 
-  // Mirror selectedNum -> hash so the URL stays shareable AND each selection
-  // change becomes a navigable history entry. That way clicking a relationship
-  // link inside the detail panel can be undone with the browser's Back button.
   useEffect(() => {
     const want =
       selectedNum != null ? `#cip-${String(selectedNum).padStart(4, "0")}` : "";
@@ -174,122 +180,45 @@ function App() {
     window.history.pushState(null, "", url);
   }, [selectedNum]);
 
+  // A new selection always opens the sheet at half-snap, never resumes at full.
+  useEffect(() => {
+    if (selectedNum != null) setSheetSnap("half");
+  }, [selectedNum]);
+
   const onSelect = useCallback((c: Cip | null | undefined) => {
-    // Toggle: clicking the already-selected CIP deselects it.
     setSelectedNum((prev) => {
       if (!c) return null;
+      // Toggle: re-clicking the active CIP deselects.
       return prev === c.num ? null : c.num;
     });
   }, []);
 
-  const fetchedRel = useMemo(() => {
-    if (!fetchedAt) return "";
-    const d = new Date(fetchedAt);
-    const now = Date.now();
-    const diff = (now - d.getTime()) / 1000;
-    if (diff < 60) return "just now";
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-    return (
-      d.toLocaleDateString() +
-      " " +
-      d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    );
-  }, [fetchedAt]);
+  const onClose = useCallback(() => setSelectedNum(null), []);
+  const fetchedRel = useMemo(() => formatFetchedRel(fetchedAt), [fetchedAt]);
+
+  const mobileGraphSplit = isMobile && view === "graph" && selected !== null;
+  const layoutClass = `layout${mobileGraphSplit ? " layout-mobile-graph-split" : ""}`;
 
   return (
     <>
-      <div className="topbar">
-        <div className="brand">
-          <div className="brand-mark"></div>
-          <div className="brand-name">
-            CIP Explorer<span className="sub">{DATA_REPO}</span>
-          </div>
-        </div>
-
-        <div className="seg">
-          <button
-            type="button"
-            className={view === "groups" ? "active" : ""}
-            onClick={() => setView("groups")}
-          >
-            ⬚ Grouped
-          </button>
-          <button
-            type="button"
-            className={view === "graph" ? "active" : ""}
-            onClick={() => setView("graph")}
-          >
-            ◌ Graph
-          </button>
-        </div>
-
-        {view === "groups" && (
-          <div className="seg" style={{ marginLeft: 6 }}>
-            <button
-              type="button"
-              className={groupBy === "group" ? "active" : ""}
-              onClick={() => setGroupBy("group")}
-            >
-              by Layer/Type
-            </button>
-            <button
-              type="button"
-              className={groupBy === "status" ? "active" : ""}
-              onClick={() => setGroupBy("status")}
-            >
-              by Status
-            </button>
-            <button
-              type="button"
-              className={groupBy === "author" ? "active" : ""}
-              onClick={() => setGroupBy("author")}
-            >
-              by Author
-            </button>
-          </div>
-        )}
-
-        <div className="grow"></div>
-
-        <div className="search">
-          <span className="search-icon">⌕</span>
-          <input
-            ref={searchInputRef}
-            placeholder="Search CIPs, authors, status…  (press / to focus)"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {search && (
-            <button
-              type="button"
-              className="search-clear"
-              onClick={() => setSearch("")}
-              title="Clear search"
-              aria-label="Clear search"
-            >
-              ×
-            </button>
-          )}
-        </div>
-
-        {fetchedAt && (
-          <span className="last-updated">updated {fetchedRel}</span>
-        )}
-
-        <button
-          type="button"
-          className={`btn primary ${loading ? "spinning" : ""}`}
-          onClick={refresh}
-          disabled={loading}
-        >
-          <span className="icon">↻</span>
-          {loading ? "Fetching…" : "Refresh"}
-        </button>
-      </div>
+      <Topbar
+        view={view}
+        onChangeView={setView}
+        groupBy={groupBy}
+        onChangeGroupBy={setGroupBy}
+        search={search}
+        onChangeSearch={setSearch}
+        searchInputRef={searchInputRef}
+        loading={loading}
+        onRefresh={refresh}
+        fetchedAt={fetchedAt}
+        fetchedRel={fetchedRel}
+        isMobile={isMobile}
+        onOpenOverflow={() => setOverflowOpen(true)}
+      />
 
       <div
-        className="layout"
+        className={layoutClass}
         style={{ "--side-w": `${sideWidth}px` } as React.CSSProperties}
       >
         <div className="main">
@@ -325,7 +254,7 @@ function App() {
           )}
           {loading && (
             <div className="loader">
-              <div className="loader-pulse"></div>
+              <div className="loader-pulse" />
               <div className="loader-text">
                 {progress.phase === "init" && "Connecting to GitHub…"}
                 {progress.phase === "listing" && "Listing CIP directories…"}
@@ -339,49 +268,80 @@ function App() {
                     style={{
                       width: `${(progress.done / progress.total) * 100}%`,
                     }}
-                  ></div>
+                  />
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't carry pointer/keyboard handlers; this is an interactive split-pane handle, not a content separator. */}
-        <div
-          className={`side-resizer${resizing ? " dragging" : ""}`}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize detail panel"
-          aria-valuenow={sideWidth}
-          aria-valuemin={sideMin}
-          aria-valuemax={sideMax}
-          tabIndex={0}
-          title="Drag to resize · double-click to reset"
-          onMouseDown={startResize}
-          onDoubleClick={resetSideWidth}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowLeft") {
-              e.preventDefault();
-              nudge(+1);
-            } else if (e.key === "ArrowRight") {
-              e.preventDefault();
-              nudge(-1);
-            } else if (e.key === "Home") {
-              e.preventDefault();
-              resetSideWidth();
-            }
-          }}
-        ></div>
-        <div className="side">
-          <DetailPanel
-            cip={selected}
-            byNum={byNum}
-            onSelect={onSelect}
-            onClose={() => setSelectedNum(null)}
-          />
-        </div>
+        {!isMobile && (
+          <>
+            {/* biome-ignore lint/a11y/useSemanticElements: <hr> can't carry pointer/keyboard handlers; this is an interactive split-pane handle. */}
+            <div
+              className={`side-resizer${resizing ? " dragging" : ""}`}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize detail panel"
+              aria-valuenow={sideWidth}
+              aria-valuemin={sideMin}
+              aria-valuemax={sideMax}
+              tabIndex={0}
+              title="Drag to resize · double-click to reset"
+              onMouseDown={startResize}
+              onDoubleClick={resetSideWidth}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  nudge(+1);
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  nudge(-1);
+                } else if (e.key === "Home") {
+                  e.preventDefault();
+                  resetSideWidth();
+                }
+              }}
+            />
+            <div className="side">
+              <DetailPanel
+                cip={selected}
+                byNum={byNum}
+                onSelect={onSelect}
+                onClose={onClose}
+              />
+            </div>
+          </>
+        )}
+        {mobileGraphSplit && (
+          <div className="side mobile-graph-split-side">
+            <DetailPanel
+              cip={selected}
+              byNum={byNum}
+              onSelect={onSelect}
+              onClose={onClose}
+            />
+          </div>
+        )}
       </div>
       <Footer />
+
+      {isMobile && (
+        <MobileOverlays
+          view={view}
+          selected={selected}
+          byNum={byNum}
+          onSelect={onSelect}
+          onClose={onClose}
+          sheetSnap={sheetSnap}
+          onSheetSnapChange={setSheetSnap}
+          overflowOpen={overflowOpen}
+          onCloseOverflow={() => setOverflowOpen(false)}
+          fetchedRel={fetchedRel}
+          loading={loading}
+          onRefresh={refresh}
+        />
+      )}
     </>
   );
 }
