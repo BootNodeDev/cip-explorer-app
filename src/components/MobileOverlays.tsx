@@ -1,4 +1,5 @@
 import DetailPanel from "../DetailPanel";
+import type { ThemePreference } from "../hooks/useTheme";
 import type { Cip } from "../utils/types";
 import BottomSheet from "./BottomSheet";
 import type { Snap } from "./BottomSheet/useBottomSheet";
@@ -17,6 +18,8 @@ interface MobileOverlaysProps {
   fetchedRel: string;
   loading: boolean;
   onRefresh: () => void;
+  themePreference: ThemePreference;
+  onToggleTheme: () => void;
 }
 
 // Detail sheet shows for grouped view only; graph view uses an inline split.
@@ -33,6 +36,8 @@ export default function MobileOverlays({
   fetchedRel,
   loading,
   onRefresh,
+  themePreference,
+  onToggleTheme,
 }: MobileOverlaysProps) {
   return (
     <>
@@ -58,6 +63,8 @@ export default function MobileOverlays({
         fetchedAtLabel={fetchedRel}
         loading={loading}
         onRefresh={onRefresh}
+        themePreference={themePreference}
+        onToggleTheme={onToggleTheme}
       />
     </>
   );

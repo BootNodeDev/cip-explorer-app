@@ -9,6 +9,7 @@ import Topbar from "./components/Topbar";
 import DetailPanel from "./DetailPanel";
 import GraphView from "./GraphView";
 import { useSideWidth } from "./hooks/useSideWidth";
+import { useTheme } from "./hooks/useTheme";
 import { useViewportBreakpoint } from "./hooks/useViewportBreakpoint";
 import { fetchAllCIPs } from "./utils/fetcher";
 import {
@@ -72,6 +73,7 @@ function App() {
   const isMobile = breakpoint === "mobile";
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [sheetSnap, setSheetSnap] = useState<Snap>("half");
+  const { preference: themePreference, toggle: toggleTheme } = useTheme();
 
   const {
     sideWidth,
@@ -229,6 +231,8 @@ function App() {
         fetchedRel={fetchedRel}
         isMobile={isMobile}
         onOpenOverflow={() => setOverflowOpen(true)}
+        themePreference={themePreference}
+        onToggleTheme={toggleTheme}
       />
 
       <div
@@ -354,6 +358,8 @@ function App() {
           fetchedRel={fetchedRel}
           loading={loading}
           onRefresh={refresh}
+          themePreference={themePreference}
+          onToggleTheme={toggleTheme}
         />
       )}
     </>

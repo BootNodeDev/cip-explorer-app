@@ -1,6 +1,8 @@
 import type { RefObject } from "react";
+import type { ThemePreference } from "../hooks/useTheme";
 import { DATA_REPO } from "../utils/config";
 import type { GroupBy } from "./GroupedView";
+import ThemeToggle from "./ThemeToggle";
 
 type View = "groups" | "graph";
 
@@ -18,6 +20,8 @@ interface TopbarProps {
   fetchedRel: string;
   isMobile: boolean;
   onOpenOverflow: () => void;
+  themePreference: ThemePreference;
+  onToggleTheme: () => void;
 }
 
 function Brand() {
@@ -169,6 +173,10 @@ function DesktopRow(props: TopbarProps) {
         placeholder="Search CIPs, authors, status…  (press / to focus)"
       />
       {fetchedAt && <span className="last-updated">updated {fetchedRel}</span>}
+      <ThemeToggle
+        preference={props.themePreference}
+        onToggle={props.onToggleTheme}
+      />
       <button
         type="button"
         className={`btn primary desktop-only ${loading ? "spinning" : ""}`}

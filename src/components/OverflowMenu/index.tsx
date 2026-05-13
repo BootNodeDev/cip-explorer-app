@@ -1,5 +1,7 @@
+import type { ThemePreference } from "../../hooks/useTheme";
 import { DATA_REPO, REPO_HTML_URL } from "../../utils/config";
 import BottomSheet from "../BottomSheet";
+import ThemeToggle from "../ThemeToggle";
 
 const BN_HREF = "https://www.bootnode.dev/";
 const CANTON_HREF = "https://canton.foundation/";
@@ -10,6 +12,8 @@ interface OverflowMenuProps {
   fetchedAtLabel: string;
   loading: boolean;
   onRefresh: () => void;
+  themePreference: ThemePreference;
+  onToggleTheme: () => void;
 }
 
 export default function OverflowMenu({
@@ -18,6 +22,8 @@ export default function OverflowMenu({
   fetchedAtLabel,
   loading,
   onRefresh,
+  themePreference,
+  onToggleTheme,
 }: OverflowMenuProps) {
   return (
     <BottomSheet
@@ -44,6 +50,17 @@ export default function OverflowMenu({
             >
               {loading ? "Refreshing…" : "Refresh"}
             </button>
+          </div>
+        </section>
+        <section className="overflow-menu-section">
+          <h4>Appearance</h4>
+          <div className="overflow-menu-row">
+            <span>Theme</span>
+            <ThemeToggle
+              preference={themePreference}
+              onToggle={onToggleTheme}
+              variant="row"
+            />
           </div>
         </section>
         <section className="overflow-menu-section">

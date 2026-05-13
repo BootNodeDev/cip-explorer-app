@@ -107,16 +107,16 @@
 .group-section-matches {
   background: linear-gradient(
     180deg,
-    rgba(196, 255, 61, 0.06),
+    color-mix(in srgb, var(--accent) 10%, transparent),
     transparent 80%
   );
-  border: 1px solid rgba(196, 255, 61, 0.18);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   border-radius: var(--radius);
   padding: 14px 14px 8px 14px;
   margin-bottom: 28px;
 }
 .group-section-matches .group-header {
-  border-bottom-color: rgba(196, 255, 61, 0.18);
+  border-bottom-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .group-section-matches .group-title {
   color: var(--accent);
@@ -296,23 +296,23 @@
 .pill.status-final,
 .pill.status-active,
 .pill.status-approved {
-  background: rgba(93, 211, 158, 0.12);
+  background: color-mix(in srgb, var(--good) 12%, transparent);
   color: var(--good);
-  border-color: rgba(93, 211, 158, 0.3);
+  border-color: color-mix(in srgb, var(--good) 30%, transparent);
 }
 .pill.status-proposed,
 .pill.status-draft {
-  background: rgba(255, 181, 71, 0.12);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
   color: var(--warn);
-  border-color: rgba(255, 181, 71, 0.3);
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
 }
 .pill.status-withdrawn,
 .pill.status-rejected,
 .pill.status-obsolete,
 .pill.status-replaced {
-  background: rgba(255, 107, 107, 0.08);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
   color: var(--danger);
-  border-color: rgba(255, 107, 107, 0.2);
+  border-color: color-mix(in srgb, var(--danger) 20%, transparent);
   opacity: 0.8;
 }
 

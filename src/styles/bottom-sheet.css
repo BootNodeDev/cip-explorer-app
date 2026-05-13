@@ -142,6 +142,28 @@
   text-decoration: none;
 }
 
+/* Theme toggle in the overflow menu (cycle button). */
+.theme-toggle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.theme-toggle-row:hover {
+  background: var(--line);
+}
+.theme-toggle-label {
+  text-transform: capitalize;
+}
+
 /* Two-row mobile topbar: 88px portrait, 80px landscape. */
 @media (max-width: 640px) {
   .bs-sheet {

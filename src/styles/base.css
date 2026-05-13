@@ -9,6 +9,8 @@
   --fg-dim: #a8b1c5;
   --fg-mute: #6b7693;
   --accent: #c4ff3d;
+  --accent-hover: #d2ff5a;
+  --on-accent: #0a0d12;
   --accent-2: #7aa6ff;
   --warn: #ffb547;
   --danger: #ff6b6b;
@@ -48,6 +50,54 @@
 
   --radius: 4px;
   --radius-lg: 10px;
+}
+
+/* Light theme. Activated by useTheme via `data-theme="light"` on <html>.
+   Tokens retuned for AA contrast (≥4.5:1 body, ≥3:1 large/UI) against
+   the off-white surfaces. Accents that read neon on dark go deeper here
+   so they remain legible without going monotone. */
+:root[data-theme="light"] {
+  --bg: #fafbfd;
+  --bg-1: #f1f3f8;
+  --bg-2: #e9ecf3;
+  --bg-3: #dde2ed;
+  --line: #d4d9e5;
+  --line-2: #b8bfd1;
+  --fg: #1a2030;
+  --fg-dim: #4a5468;
+  --fg-mute: #6b7693;
+  --accent: #4a7012;
+  --accent-hover: #3d5e0f;
+  --on-accent: #ffffff;
+  --accent-2: #3963d4;
+  --warn: #b56e15;
+  --danger: #c4302b;
+  --good: #1d8a5b;
+
+  --c-tokenomics: #b56e15;
+  --c-governance: #3963d4;
+  --c-standards: #4a7012;
+  --c-process: #7c3aed;
+  --c-meta: #be3b86;
+  --c-other: #5f6b80;
+
+  --palette-1: #4a7012;
+  --palette-2: #3963d4;
+  --palette-3: #b56e15;
+  --palette-4: #7c3aed;
+  --palette-5: #be3b86;
+  --palette-6: #1d8a5b;
+  --palette-7: #c2461e;
+  --palette-8: #0e8ba6;
+  --palette-9: #9a6b00;
+  --palette-10: #6d4ad2;
+  --palette-11: #c44141;
+  --palette-12: #2f8f63;
+
+  --c-edge-requires: #0e8ba6;
+  --c-edge-replaces: #b56e15;
+  --c-edge-mentions: #5c6781;
+  --c-edge-mentions-arrow: #475063;
 }
 
 /* Bullet-dot separator used between inline metadata fragments. Picks up
@@ -95,7 +145,7 @@ body {
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f4a68;
+  background: var(--fg-mute);
 }
 
 button {

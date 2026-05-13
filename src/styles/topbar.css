@@ -4,10 +4,32 @@
   display: flex;
   flex-direction: column;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, #11151f 0%, #0e1116 100%);
+  background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg) 100%);
   position: relative;
   /* Above the sheet scrim (80), below the sheet itself (90). */
   z-index: 85;
+}
+
+/* Used by the theme toggle on desktop (mobile rules below override). */
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--fg-dim);
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background 100ms ease,
+    color 100ms ease;
+}
+.icon-btn:hover {
+  background: var(--bg-2);
+  color: var(--fg);
 }
 .topbar-row {
   display: flex;
@@ -42,7 +64,7 @@
       var(--accent-2) 40%,
       transparent 41%
     ),
-    #0e1116;
+    var(--bg);
   border: 1px solid var(--line-2);
   position: relative;
 }
@@ -101,10 +123,22 @@
   border-radius: var(--radius);
   padding: 6px 10px;
   width: 280px;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 .search:focus-within {
   border-color: var(--line-2);
+}
+/* Active query: explicit accent treatment so users can tell at a glance
+   that the corpus they see is filtered. The :has() form keys off the
+   placeholder-shown state, so no extra React class plumbing is needed. */
+.search:has(input:not(:placeholder-shown)) {
+  background: color-mix(in srgb, var(--accent-2) 10%, var(--bg-1));
+  border-color: color-mix(in srgb, var(--accent-2) 55%, var(--line));
+}
+.search:has(input:not(:placeholder-shown)) .search-icon {
+  color: var(--accent-2);
 }
 .search input {
   width: 100%;
@@ -159,13 +193,13 @@
 }
 .btn.primary {
   background: var(--accent);
-  color: #0a0d12;
+  color: var(--on-accent);
   border-color: var(--accent);
   font-weight: 600;
 }
 .btn.primary:hover {
-  color: #0a0d12;
-  background: #d2ff5a;
+  color: var(--on-accent);
+  background: var(--accent-hover);
 }
 .btn.spinning .icon {
   animation: spin 1s linear infinite;
