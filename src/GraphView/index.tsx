@@ -179,6 +179,8 @@ function GraphView({
     setTransform,
     onSelect,
     onPin: handlePin,
+    minScale: MIN_SCALE,
+    maxScale: MAX_SCALE,
   });
 
   // Re-fit on selection/viewport changes, only after the simulation's
@@ -207,17 +209,30 @@ function GraphView({
   return (
     <div className="graph-wrap" ref={wrapRef}>
       <div className="graph-toolbar">
-        <button type="button" className="btn" onClick={zoomIn} title="Zoom in">
-          + Zoom
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={zoomOut}
-          title="Zoom out"
-        >
-          − Zoom
-        </button>
+        {/* The +/- buttons exist for keyboard users and as a fallback on
+            machines without wheel/trackpad zoom. On touch breakpoints, pinch
+            is the primary gesture, so the buttons add noise rather than
+            value — hide them and leave just Fit. */}
+        {!sheetsEnabled && (
+          <>
+            <button
+              type="button"
+              className="btn"
+              onClick={zoomIn}
+              title="Zoom in"
+            >
+              + Zoom
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={zoomOut}
+              title="Zoom out"
+            >
+              − Zoom
+            </button>
+          </>
+        )}
         <button
           type="button"
           className="btn"

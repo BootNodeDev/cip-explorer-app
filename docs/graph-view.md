@@ -54,7 +54,15 @@ Wheel events are bound via a native `addEventListener('wheel', handler, { passiv
 
 Zoom is cursor-anchored (the world point under the cursor stays fixed during scroll). `transform` is React state but a `transformRef` mirror is kept so the wheel handler reads the latest value without re-binding the listener every render.
 
+Two sensitivities feed the wheel handler: `sensitivity = 0.001` for a real mouse wheel (one notch ≈ `deltaY` 100, so ~10 % per notch) and `pinchSensitivity = 0.01` for `event.ctrlKey === true` events — the flag macOS trackpads set during pinch, and what users get from Ctrl+wheel on a regular mouse. The pinch path emits per-event deltas of ~1–5, so it needs the larger multiplier to feel responsive.
+
 Pan starts on mousedown over the SVG background or the transparent grid `<rect>`; the same handler explicitly excludes node groups so dragging a node doesn't pan the canvas.
+
+Touch pinch-to-zoom lives in `useGraphInteraction`, not the wheel handler. An `activePointersRef` map tracks live pointers across pointerdown/move/up. The second pointerdown crosses the size-2 threshold and enters pinch mode: the world point under the starting midpoint is captured in `pinchRef`, then on every move the same world point is re-anchored under the current midpoint with `scale = startScale * (newDistance / startDistance)`. The math is equivalent to wheel-zoom's cursor anchor, generalised to a moving anchor point so the canvas tracks the fingers as they move *and* spread. Entering pinch cancels any active pan or drag (the drag's reheat is also cooled) so a yielded gesture doesn't write a stray pin on the next pointerup. Pinch ends when the active-pointer count drops below 2; if a third finger lifts while two remain, the pinch is re-baselined on the new pair to avoid a snap. CSS sets `touch-action: none` on `.graph-svg` so the browser doesn't preempt with page-zoom.
+
+The node's `onPointerDown` deliberately does *not* stop propagation: the SVG-level handler must see every pointer to count toward the pinch threshold. The SVG handler filters pan-start by `event.target` (svg or rect only), so a node tap still doesn't start a pan.
+
+On non-desktop breakpoints the +/- toolbar buttons are hidden — pinch is the primary zoom gesture there. The Fit button stays everywhere because it does a different thing (auto-fit visible content).
 
 ## Drag and pin
 

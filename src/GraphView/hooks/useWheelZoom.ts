@@ -15,8 +15,12 @@ interface UseWheelZoomOptions {
   setTransform: (next: Transform) => void;
   minScale?: number;
   maxScale?: number;
-  // Multiplier applied to wheel delta before scaling. Lower = slower zoom.
+  // Sensitivity for a real mouse wheel (one notch ≈ deltaY 100). Lower = slower.
   sensitivity?: number;
+  // Sensitivity for ctrl-modified wheel events: macOS trackpad pinch and
+  // explicit Ctrl+wheel. These emit small per-event deltas (~1–5) so they
+  // need a much larger multiplier to feel responsive.
+  pinchSensitivity?: number;
 }
 
 // Cursor-anchored wheel zoom on a non-passive listener. React's synthetic
@@ -31,6 +35,7 @@ export function useWheelZoom({
   minScale = 0.2,
   maxScale = 3,
   sensitivity = 0.001,
+  pinchSensitivity = 0.01,
 }: UseWheelZoomOptions): void {
   const transformRef = useRef(transform);
   useEffect(() => {
@@ -45,9 +50,10 @@ export function useWheelZoom({
       event.preventDefault();
 
       const current = transformRef.current;
+      const multiplier = event.ctrlKey ? pinchSensitivity : sensitivity;
       const nextScale = Math.max(
         minScale,
-        Math.min(maxScale, current.k * (1 + -event.deltaY * sensitivity)),
+        Math.min(maxScale, current.k * (1 + -event.deltaY * multiplier)),
       );
 
       const rect = svg.getBoundingClientRect();
@@ -70,5 +76,13 @@ export function useWheelZoom({
 
     svg.addEventListener("wheel", handleWheel, { passive: false });
     return () => svg.removeEventListener("wheel", handleWheel);
-  }, [svgRef, viewportRef, setTransform, minScale, maxScale, sensitivity]);
+  }, [
+    svgRef,
+    viewportRef,
+    setTransform,
+    minScale,
+    maxScale,
+    sensitivity,
+    pinchSensitivity,
+  ]);
 }

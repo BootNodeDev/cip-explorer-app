@@ -1,5 +1,11 @@
 import type * as d3 from "d3-force";
-import { type MutableRefObject, type RefObject, useRef, useState } from "react";
+import {
+  type MutableRefObject,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Cip } from "../../utils/types";
 import type {
   DragState,
@@ -26,6 +32,10 @@ interface UseGraphInteractionOptions {
   dragThreshold?: number;
   // Mild reheat applied to the simulation while a node is being pinned.
   dragAlphaTarget?: number;
+  // Clamps for pinch-zoom scale. Match the wheel-zoom bounds so the two
+  // zoom paths can't end up at incompatible scales.
+  minScale?: number;
+  maxScale?: number;
 }
 
 interface SvgHandlers {
@@ -55,10 +65,36 @@ interface UseGraphInteractionApi {
   nodeHandlers: NodeHandlers;
 }
 
-// Pan + drag + click + hover wiring for the graph SVG. Owns transient
-// gesture state (pan/drag refs, drag-vs-click threshold, hover tip) so the
-// host component only sees finished outcomes: a node click, a transform
-// update, a tip-position change. Touch devices skip the hover tip.
+interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
+// Captured at pinch start. Holds the world point under the starting midpoint
+// so the same world point can be re-anchored under the current midpoint
+// every move — that's what makes the gesture feel like the canvas is being
+// stretched between the two fingers rather than zoomed at a fixed center.
+interface PinchState {
+  worldX: number;
+  worldY: number;
+  startDistance: number;
+  startScale: number;
+}
+
+function distance(a: ScreenPoint, b: ScreenPoint): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function midpoint(a: ScreenPoint, b: ScreenPoint): ScreenPoint {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+// Pan + drag + click + hover + pinch wiring for the graph SVG. Owns
+// transient gesture state (pan/drag/pinch refs, drag-vs-click threshold,
+// hover tip) so the host component only sees finished outcomes: a node
+// click, a transform update, a pin write, a tip-position change. Touch
+// devices skip the hover tip and get pinch-to-zoom for free since pointer
+// events expose multi-touch the same way mouse events do.
 export function useGraphInteraction({
   svgRef,
   stateRef,
@@ -69,13 +105,102 @@ export function useGraphInteraction({
   onPin,
   dragThreshold = 3,
   dragAlphaTarget = 0.12,
+  minScale = 0.2,
+  maxScale = 3,
 }: UseGraphInteractionOptions): UseGraphInteractionApi {
   const dragRef = useRef<DragState | null>(null);
   const didDragRef = useRef(false);
   const panRef = useRef<PanState | null>(null);
+  const activePointersRef = useRef<Map<number, ScreenPoint>>(new Map());
+  const pinchRef = useRef<PinchState | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
 
+  // Mirror the live transform so pinch entry uses the latest value rather
+  // than the (possibly stale) closure-captured one from the last render.
+  const transformRef = useRef(transform);
+  useEffect(() => {
+    transformRef.current = transform;
+  }, [transform]);
+
+  function enterPinch(): void {
+    const points = Array.from(activePointersRef.current.values());
+    const a = points[0];
+    const b = points[1];
+    if (a === undefined || b === undefined) return;
+    const startDistance = distance(a, b);
+    if (startDistance === 0) return;
+
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const mid = midpoint(a, b);
+    const localX = mid.x - rect.left;
+    const localY = mid.y - rect.top;
+    const centerX = stateRef.current.width / 2;
+    const centerY = stateRef.current.height / 2;
+    const current = transformRef.current;
+
+    pinchRef.current = {
+      worldX: (localX - centerX - current.x) / current.k,
+      worldY: (localY - centerY - current.y) / current.k,
+      startDistance,
+      startScale: current.k,
+    };
+
+    // Pinch supersedes any active pan/drag. Cool the simulation if a drag
+    // was reheating it, and drop the per-gesture flags so a yielded drag
+    // doesn't write a stray pin on the next pointerup.
+    panRef.current = null;
+    if (dragRef.current && simRef.current) {
+      simRef.current.alphaTarget(0);
+    }
+    dragRef.current = null;
+    didDragRef.current = false;
+  }
+
+  function updatePinch(): void {
+    const pinch = pinchRef.current;
+    if (!pinch) return;
+    const points = Array.from(activePointersRef.current.values());
+    const a = points[0];
+    const b = points[1];
+    if (a === undefined || b === undefined) return;
+    const newDistance = distance(a, b);
+    if (newDistance === 0) return;
+
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const mid = midpoint(a, b);
+    const localX = mid.x - rect.left;
+    const localY = mid.y - rect.top;
+    const centerX = stateRef.current.width / 2;
+    const centerY = stateRef.current.height / 2;
+
+    const nextScale = Math.max(
+      minScale,
+      Math.min(
+        maxScale,
+        pinch.startScale * (newDistance / pinch.startDistance),
+      ),
+    );
+
+    setTransform({
+      x: localX - centerX - pinch.worldX * nextScale,
+      y: localY - centerY - pinch.worldY * nextScale,
+      k: nextScale,
+    });
+  }
+
   const onSvgPointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
+    activePointersRef.current.set(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    });
+
+    if (activePointersRef.current.size >= 2) {
+      enterPinch();
+      return;
+    }
+
     const target = event.target as Element;
     if (target === svgRef.current || target.tagName === "rect") {
       panRef.current = {
@@ -88,6 +213,18 @@ export function useGraphInteraction({
   };
 
   const onSvgPointerMove = (event: React.PointerEvent<SVGSVGElement>): void => {
+    if (activePointersRef.current.has(event.pointerId)) {
+      activePointersRef.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+    }
+
+    if (pinchRef.current) {
+      updatePinch();
+      return;
+    }
+
     if (panRef.current) {
       setTransform({
         ...transform,
@@ -131,7 +268,22 @@ export function useGraphInteraction({
     }
   };
 
-  const onSvgPointerUp = (): void => {
+  const onSvgPointerUp = (event: React.PointerEvent<SVGSVGElement>): void => {
+    activePointersRef.current.delete(event.pointerId);
+
+    if (pinchRef.current) {
+      if (activePointersRef.current.size < 2) {
+        pinchRef.current = null;
+      } else {
+        // A third finger lifted while two remain. Re-baseline the pinch on
+        // the new pair so distance/midpoint math doesn't snap.
+        enterPinch();
+      }
+      panRef.current = null;
+      dragRef.current = null;
+      return;
+    }
+
     panRef.current = null;
 
     if (dragRef.current != null && simRef.current) {
@@ -159,7 +311,9 @@ export function useGraphInteraction({
     event: React.PointerEvent<SVGGElement>,
     node: GraphNode,
   ): void => {
-    event.stopPropagation();
+    // Don't stop propagation: the SVG-level handler also needs to see this
+    // pointer so it can count toward the pinch threshold. The SVG handler
+    // filters pan-start by target, so node taps still don't start a pan.
     didDragRef.current = false;
     dragRef.current = {
       id: node.id,
