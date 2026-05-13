@@ -1,6 +1,8 @@
 // Serves /api/* in dev by dispatching to the same handler files Vercel runs.
 
+import { existsSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { resolve } from "node:path";
 import type { Plugin } from "vite";
 
 type Handler = (
@@ -23,6 +25,22 @@ export function apiMiddleware(): Plugin {
         const pathOnly = url.split("?")[0] ?? "";
         const route = pathOnly.replace(/^\/api\//, "").replace(/\/$/, "");
         if (!route || route.startsWith("_")) {
+          res.statusCode = 404;
+          res.setHeader("content-type", "application/json");
+          res.end(`{"error":"unknown api route"}`);
+          return;
+        }
+
+        const filePath = resolve(server.config.root, "api", `${route}.ts`);
+        if (!existsSync(filePath)) {
+          // Quietly 404 so a stale client (or a leftover browser tab from
+          // another branch) doesn't crash into a Vite stack trace. One
+          // breadcrumb line points at the requester so it's findable.
+          const referer = req.headers.referer ?? "(no referer)";
+          const ua = req.headers["user-agent"] ?? "(no UA)";
+          console.warn(
+            `[api] /api/${route} → 404  referer=${referer}  ua=${ua}`,
+          );
           res.statusCode = 404;
           res.setHeader("content-type", "application/json");
           res.end(`{"error":"unknown api route"}`);
