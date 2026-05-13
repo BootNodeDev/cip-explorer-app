@@ -2,7 +2,7 @@
 // (origin has no CORS, so a browser fetch is blocked).
 
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { parseOfficialIndexMarkdown } from "../src/utils/officialIndex";
+import { parseOfficialIndexMarkdown } from "./_index-parser.js";
 
 const UPSTREAM_URL =
   "https://docs.canton.network/overview/reference/cip-index.md";
