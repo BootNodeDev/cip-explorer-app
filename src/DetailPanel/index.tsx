@@ -65,6 +65,23 @@ function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
   const hljs = useLazyHljs();
   const { html, excerptHtml } = useMarkdownHtml(cip, hljs);
   const detailRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+
+  // Reset every scrollable ancestor when the user switches to a different
+  // CIP via a cross-link — landing mid-document in a doc you've never read
+  // is disorienting. Walks up because the active scroller differs across
+  // desktop (.detail-content) and mobile (the wrapping bottom sheet).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cip?.num is the trigger; the body intentionally reads no React state.
+  useEffect(() => {
+    let node: HTMLElement | null = contentRef.current;
+    while (node) {
+      const style = window.getComputedStyle(node);
+      if (style.overflowY === "auto" || style.overflowY === "scroll") {
+        node.scrollTop = 0;
+      }
+      node = node.parentElement;
+    }
+  }, [cip?.num]);
 
   useDocumentClicks({
     rootRef: detailRef,
@@ -81,7 +98,7 @@ function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
     <div className="detail" ref={detailRef}>
       <Header cip={cip} tab={tab} setTab={setTab} onClose={onClose} />
 
-      <div className="detail-content">
+      <div className="detail-content" ref={contentRef}>
         {tab === "overview" && (
           <>
             <Metadata cip={cip} />
