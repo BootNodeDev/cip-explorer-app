@@ -18,6 +18,9 @@ interface UseGraphInteractionOptions {
   transform: Transform;
   setTransform: (next: Transform) => void;
   onSelect: (cip: Cip) => void;
+  // Fired when a drag completes; the node stays at (x, y) until explicitly
+  // unpinned. The host owns the pin registry and persists it.
+  onPin?: (id: number, x: number, y: number) => void;
   // Pixel slop allowed before a pointerdown→pointermove counts as a drag rather
   // than a click. Keeps single-tap selection robust to finger/trackpad jitter.
   dragThreshold?: number;
@@ -63,6 +66,7 @@ export function useGraphInteraction({
   transform,
   setTransform,
   onSelect,
+  onPin,
   dragThreshold = 3,
   dragAlphaTarget = 0.12,
 }: UseGraphInteractionOptions): UseGraphInteractionApi {
@@ -136,9 +140,15 @@ export function useGraphInteraction({
       const draggedNode = stateRef.current.nodes.find(
         (candidate) => candidate.id === drag.id,
       );
-      if (draggedNode) {
-        draggedNode.fx = null;
-        draggedNode.fy = null;
+
+      if (draggedNode && didDragRef.current) {
+        // Drag-to-pin: keep fx/fy so the node stays where it was dropped,
+        // and notify the host so the pin is persisted across reloads.
+        const pinnedX = draggedNode.fx ?? draggedNode.x ?? 0;
+        const pinnedY = draggedNode.fy ?? draggedNode.y ?? 0;
+        draggedNode.fx = pinnedX;
+        draggedNode.fy = pinnedY;
+        onPin?.(draggedNode.id, pinnedX, pinnedY);
       }
     }
 

@@ -1,6 +1,7 @@
 import type * as d3 from "d3-force";
 import { type MutableRefObject, useEffect, useRef, useState } from "react";
 import { createSimulation } from "../forceLayout";
+import type { PinnedPositions } from "../pins";
 import type { GraphLink, GraphNode, GraphState } from "../types";
 
 interface UseGraphSimulationOptions {
@@ -12,6 +13,9 @@ interface UseGraphSimulationOptions {
   // Called once the layout has settled enough to fit the camera. Captured
   // via ref so a fresh closure each render doesn't rebuild the simulation.
   onInitialFit: () => void;
+  // Persisted pin positions applied once at simulation init. Subsequent
+  // pin/unpin actions mutate node.fx/fy directly without rebuilding.
+  pinnedPositions?: PinnedPositions;
   // Lower bound on alpha at which the layout is considered "settled enough"
   // to perform the initial fit during the cool-down phase.
   fitAlphaThreshold?: number;
@@ -25,6 +29,7 @@ export function useGraphSimulation({
   links,
   stateRef,
   onInitialFit,
+  pinnedPositions,
   fitAlphaThreshold = 0.4,
 }: UseGraphSimulationOptions): MutableRefObject<d3.Simulation<
   GraphNode,
@@ -38,13 +43,34 @@ export function useGraphSimulation({
     onInitialFitRef.current = onInitialFit;
   }, [onInitialFit]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: simulation rebuilds only when nodes/links change; onInitialFit is captured via ref and gated by didInitialFit.
+  // Read the latest pin map without rebuilding the simulation on pin changes.
+  const pinnedPositionsRef = useRef(pinnedPositions);
+  useEffect(() => {
+    pinnedPositionsRef.current = pinnedPositions;
+  }, [pinnedPositions]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: simulation rebuilds only when nodes/links change; onInitialFit and pinnedPositions are captured via refs.
   useEffect(() => {
     if (!nodes.length) return;
 
     stateRef.current.nodes = nodes;
     stateRef.current.links = links;
     stateRef.current.didInitialFit = false;
+
+    // Apply persisted pins to the freshly-seeded nodes so they spawn at
+    // (and stay at) their stored coordinates. fx/fy makes d3-force treat
+    // them as anchors that other nodes orbit around.
+    const pins = pinnedPositionsRef.current;
+    if (pins && pins.size > 0) {
+      for (const node of nodes) {
+        const point = pins.get(node.id);
+        if (!point) continue;
+        node.x = point.x;
+        node.y = point.y;
+        node.fx = point.x;
+        node.fy = point.y;
+      }
+    }
 
     if (simRef.current) simRef.current.stop();
     const simulation = createSimulation(nodes, links);

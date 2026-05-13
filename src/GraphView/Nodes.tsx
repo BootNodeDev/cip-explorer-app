@@ -15,6 +15,8 @@ interface NodesProps extends NodePointerHandlers {
   linkSet: Set<number> | null;
   searchSet: Set<number> | null;
   selectedId: number | null;
+  pinnedIds: Set<number>;
+  onUnpinNode: (id: number) => void;
 }
 
 export function Nodes({
@@ -23,6 +25,8 @@ export function Nodes({
   linkSet,
   searchSet,
   selectedId,
+  pinnedIds,
+  onUnpinNode,
   onPointerDown,
   onClick,
   onPointerEnter,
@@ -34,6 +38,7 @@ export function Nodes({
       {nodes.map((n) => {
         if (hiddenGroups.has(n.group)) return null;
         const isSel = n.id === selectedId;
+        const isPinned = pinnedIds.has(n.id);
         const searchDim = searchSet && !searchSet.has(n.id);
         const dim = (linkSet && !linkSet.has(n.id)) || searchDim;
         const color = groupColor(n.group);
@@ -82,6 +87,38 @@ export function Nodes({
             >
               {String(n.id).padStart(4, "0")}
             </text>
+            {isPinned && (
+              // biome-ignore lint/a11y/useSemanticElements: <g> can't be a <button> inside <svg>; the role attribute is the closest equivalent.
+              <g
+                className="node-pin-badge"
+                role="button"
+                aria-label={`Unpin ${n.cip.id}`}
+                transform={`translate(${n.r + 2},${-(n.r + 2)})`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onUnpinNode(n.id);
+                }}
+              >
+                <title>Unpin {n.cip.id}</title>
+                {/* Transparent 16px-radius hit ring so the tiny visible
+                    badge gets a touch-friendly tap target. Rendered first
+                    so the visible disc paints on top. Must be in front of
+                    the parent node's own 22px hit ring in document order,
+                    which it is — this badge group renders last. */}
+                <circle r={16} fill="transparent" pointerEvents="all" />
+                <circle r={7} className="node-pin-bg" />
+                <text
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={9}
+                  pointerEvents="none"
+                  className="node-pin-glyph"
+                >
+                  📌
+                </text>
+              </g>
+            )}
           </g>
         );
       })}

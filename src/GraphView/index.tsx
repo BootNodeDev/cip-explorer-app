@@ -20,6 +20,7 @@ import { useGraphSimulation } from "./hooks/useGraphSimulation";
 import { useWheelZoom } from "./hooks/useWheelZoom";
 import { Legend } from "./Legend";
 import { Nodes } from "./Nodes";
+import { loadPinned, type PinnedPositions, savePinned } from "./pins";
 import type { GraphState, Transform } from "./types";
 
 interface GraphViewProps {
@@ -35,6 +36,7 @@ interface GraphViewProps {
 const ZOOM_STEP = 1.25;
 const MIN_SCALE = 0.2;
 const MAX_SCALE = 3;
+const PINS_STORAGE_KEY = "cip-explorer.graph.pins";
 
 function GraphView({
   cips,
@@ -60,6 +62,48 @@ function GraphView({
     () => new Set(),
   );
   const [showMentions, setShowMentions] = useState(true);
+  const [pins, setPins] = useState<PinnedPositions>(() =>
+    loadPinned(PINS_STORAGE_KEY),
+  );
+  const pinnedIds = useMemo(() => new Set(pins.keys()), [pins]);
+
+  // Persist pins on every change. Cheap — Map.size is typically tiny.
+  useEffect(() => {
+    savePinned(PINS_STORAGE_KEY, pins);
+  }, [pins]);
+
+  const handlePin = useCallback((id: number, x: number, y: number): void => {
+    setPins((previous) => {
+      const next = new Map(previous);
+      next.set(id, { x, y });
+      return next;
+    });
+  }, []);
+
+  const handleUnpinNode = useCallback((id: number): void => {
+    const node = stateRef.current.nodes.find(
+      (candidate) => candidate.id === id,
+    );
+    if (node) {
+      node.fx = null;
+      node.fy = null;
+    }
+    setPins((previous) => {
+      if (!previous.has(id)) return previous;
+      const next = new Map(previous);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const handleUnpinAll = useCallback((): void => {
+    for (const node of stateRef.current.nodes) {
+      if (node.fx == null && node.fy == null) continue;
+      node.fx = null;
+      node.fy = null;
+    }
+    setPins(new Map());
+  }, []);
 
   // At ≤900px the legend and status-filter panels are hidden in the canvas
   // and accessed via floating tool buttons that open bottom sheets instead.
@@ -115,6 +159,7 @@ function GraphView({
     links,
     stateRef,
     onInitialFit: () => fitForCurrentState(false),
+    pinnedPositions: pins,
   });
 
   useWheelZoom({
@@ -133,6 +178,7 @@ function GraphView({
     transform,
     setTransform,
     onSelect,
+    onPin: handlePin,
   });
 
   // Re-fit on selection/viewport changes, only after the simulation's
@@ -292,6 +338,8 @@ function GraphView({
             linkSet={adjacentIds}
             searchSet={searchMatchIds}
             selectedId={selectedId}
+            pinnedIds={pinnedIds}
+            onUnpinNode={handleUnpinNode}
             onPointerDown={nodeHandlers.onPointerDown}
             onClick={nodeHandlers.onClick}
             onPointerEnter={nodeHandlers.onPointerEnter}
@@ -317,6 +365,8 @@ function GraphView({
           setHiddenGroups={setHiddenGroups}
           showMentions={showMentions}
           setShowMentions={setShowMentions}
+          pinnedCount={pins.size}
+          onUnpinAll={handleUnpinAll}
         />
       )}
 
@@ -356,6 +406,8 @@ function GraphView({
               setHiddenGroups={setHiddenGroups}
               showMentions={showMentions}
               setShowMentions={setShowMentions}
+              pinnedCount={pins.size}
+              onUnpinAll={handleUnpinAll}
             />
           </div>
         </BottomSheet>

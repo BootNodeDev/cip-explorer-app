@@ -56,7 +56,7 @@ Zoom is cursor-anchored (the world point under the cursor stays fixed during scr
 
 Pan starts on mousedown over the SVG background or the transparent grid `<rect>`; the same handler explicitly excludes node groups so dragging a node doesn't pan the canvas.
 
-## Drag
+## Drag and pin
 
 Two refs cooperate to distinguish a click from a drag:
 
@@ -65,7 +65,14 @@ Two refs cooperate to distinguish a click from a drag:
 
 On mouseup, `didDragRef` is read by the node's `onClick` to decide whether to fire `onSelect`. A click that moved less than the threshold counts as a real click (selection). A click that moved more counts as a drag (no selection — the camera and pin position are the user's intent).
 
-While dragging, the node is pinned via d3-force's `fx`/`fy`. The simulation is re-heated softly with `alphaTarget(0.12)` (rather than the default 0.3) so neighbors *drift* toward the new layout instead of *snapping* to follow. On mouseup, `alphaTarget(0)` lets the simulation cool naturally and `fx`/`fy` are cleared so the released node settles with its peers.
+While dragging, the node is pinned via d3-force's `fx`/`fy`. The simulation is re-heated softly with `alphaTarget(0.12)` (rather than the default 0.3) so neighbors *drift* toward the new layout instead of *snapping* to follow. On mouseup of a drag, `alphaTarget(0)` lets the simulation cool naturally but `fx`/`fy` are kept — the released node stays where it was dropped, acting as an anchor that other nodes orbit around.
+
+Pin state lives in `GraphView/index.tsx` as `Map<id, {x, y}>` and is persisted to sessionStorage under `cip-explorer.graph.pins` (see `pins.ts`). On reload, `useGraphSimulation` applies the stored positions and `fx`/`fy` to matching nodes before the simulation runs, so pins survive reload. Pin/unpin during the session mutates `node.fx/fy` directly without rebuilding the simulation.
+
+Unpinning works two ways:
+
+- A 📌 badge appears at the top-right of every pinned node. Tapping it clears `fx/fy` on that node and removes its entry from the map. A transparent 16 px-radius hit ring around the badge gives it a touch-friendly tap target without enlarging the visible disc.
+- The legend grows an "unpin all (N)" row whenever the map is non-empty. Tapping it clears every `fx/fy` and empties the map.
 
 ## Selection visuals
 

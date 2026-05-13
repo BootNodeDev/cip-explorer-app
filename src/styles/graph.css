@@ -356,3 +356,28 @@
     display: none;
   }
 }
+
+/* Pinned-node badge (in-SVG). The small disc sits above-and-right of the
+   visible node; tapping it unpins. Pointer events stay on, so the badge's
+   own onPointerDown can stop propagation and prevent a parent drag. */
+.node-pin-badge {
+  cursor: pointer;
+}
+.node-pin-bg {
+  fill: var(--bg);
+  stroke: var(--fg-dim);
+  stroke-width: 1;
+}
+.node-pin-badge:hover .node-pin-bg {
+  stroke: var(--fg);
+}
+.node-pin-glyph {
+  fill: var(--fg);
+}
+
+/* Unpin-all legend row */
+.legend-unpin .legend-pin-glyph {
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}

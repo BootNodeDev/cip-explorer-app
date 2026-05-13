@@ -9,6 +9,8 @@ interface LegendProps {
   ) => void;
   showMentions: boolean;
   setShowMentions: (update: boolean | ((prev: boolean) => boolean)) => void;
+  pinnedCount: number;
+  onUnpinAll: () => void;
 }
 
 export function Legend({
@@ -17,6 +19,8 @@ export function Legend({
   setHiddenGroups,
   showMentions,
   setShowMentions,
+  pinnedCount,
+  onUnpinAll,
 }: LegendProps) {
   const allGroups = Array.from(
     new Set(cips.map((c) => c.group || "Other")),
@@ -120,6 +124,20 @@ export function Legend({
           mentions {showMentions ? "" : "(off)"}
         </span>
       </button>
+      {pinnedCount > 0 && (
+        <button
+          type="button"
+          className="legend-row legend-btn legend-unpin"
+          onClick={onUnpinAll}
+          title="Release all pinned nodes back to the simulation"
+          style={{ marginTop: 4 }}
+        >
+          <span className="legend-pin-glyph">📌</span>
+          <span className="legend-edge-label grow">
+            unpin all ({pinnedCount})
+          </span>
+        </button>
+      )}
     </div>
   );
 }
