@@ -180,6 +180,18 @@ export function GroupedView({
   // scroll the card into view, deferred so the expand transition completes
   // before scrolling.
   const scrollRootRef = useRef<HTMLDivElement | null>(null);
+
+  // Scroll to top on empty↔non-empty search transition so the matching-cards
+  // pseudo-group (which renders above the real groups) becomes visible.
+  const previousSearchActiveRef = useRef(false);
+  useEffect(() => {
+    const isSearchActive = searchQuery !== "";
+    if (previousSearchActiveRef.current !== isSearchActive) {
+      previousSearchActiveRef.current = isSearchActive;
+      const root = scrollRootRef.current;
+      if (root) root.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [searchQuery]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the listed inputs should retrigger; cips.find is captured intentionally.
   useEffect(() => {
     if (selectedId == null) return;
