@@ -1,6 +1,7 @@
 // GET /api/cip-index — proxy + parse the docs.canton.network CIP catalogue
 // (origin has no CORS, so a browser fetch is blocked).
 
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { parseOfficialIndexMarkdown } from "../src/utils/officialIndex";
 
 const UPSTREAM_URL =
@@ -8,18 +9,22 @@ const UPSTREAM_URL =
 const EDGE_CACHE_SECONDS = 300;
 const UPSTREAM_TIMEOUT_MS = 8_000;
 
-function jsonResponse(body: unknown, init: { status?: number } = {}): Response {
-  return new Response(JSON.stringify(body), {
-    status: init.status ?? 200,
-    headers: {
-      "content-type": "application/json",
-      "access-control-allow-origin": "*",
-      "cache-control": `public, max-age=60, s-maxage=${EDGE_CACHE_SECONDS}`,
-    },
-  });
+function send(res: ServerResponse, status: number, body: unknown): void {
+  res.statusCode = status;
+  res.setHeader("content-type", "application/json");
+  res.end(JSON.stringify(body));
 }
 
-export default async function handler(_request: Request): Promise<Response> {
+export default async function handler(
+  _req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
+  res.setHeader("access-control-allow-origin", "*");
+  res.setHeader(
+    "cache-control",
+    `public, max-age=60, s-maxage=${EDGE_CACHE_SECONDS}`,
+  );
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
@@ -28,21 +33,15 @@ export default async function handler(_request: Request): Promise<Response> {
       signal: controller.signal,
       headers: { accept: "text/markdown" },
     });
-
     if (!upstream.ok) {
-      return jsonResponse(
-        { error: `upstream ${upstream.status} ${upstream.statusText}` },
-        { status: 502 },
-      );
+      send(res, 502, {
+        error: `upstream ${upstream.status} ${upstream.statusText}`,
+      });
+      return;
     }
-
     const markdown = await upstream.text();
     const entries = parseOfficialIndexMarkdown(markdown);
-
-    return jsonResponse({
-      entries,
-      fetchedAt: new Date().toISOString(),
-    });
+    send(res, 200, { entries, fetchedAt: new Date().toISOString() });
   } catch (e) {
     const message =
       e instanceof Error
@@ -50,7 +49,7 @@ export default async function handler(_request: Request): Promise<Response> {
           ? "upstream timeout"
           : e.message
         : String(e);
-    return jsonResponse({ error: message }, { status: 502 });
+    send(res, 502, { error: message });
   } finally {
     clearTimeout(timer);
   }
