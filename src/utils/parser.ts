@@ -16,7 +16,8 @@ interface FrontMatter {
   preHeading?: string;
 }
 
-const KEY_LINE_RE = /^\s*([A-Za-z][A-Za-z0-9_-]*)\s*:\s*(.*)$/;
+// Optional parenthesised suffix lets "Author(s):" parse as its own key.
+const KEY_LINE_RE = /^\s*([A-Za-z][A-Za-z0-9_-]*(?:\([^)]*\))?)\s*:\s*(.*)$/;
 const HEADING_LINE_RE = /^#{1,6}\s+(.+?)\s*$/m;
 const CIP_TITLE_PREFIX_RE = /^CIP[\s-]*\d+\s*[:\-—]?\s*/i;
 const CIP_REF_RE = /\bcip[-_\s]?0*(\d{1,4})\b/gi;
@@ -29,7 +30,8 @@ function parseFrontMatter(markdown: string): FrontMatter {
 
   return (
     tryPreBlock(source) ??
-    tryYamlFrontMatter(source) ?? { meta: {}, body: source }
+    tryYamlFrontMatter(source) ??
+    tryOrphanedPreClose(source) ?? { meta: {}, body: source }
   );
 }
 
@@ -53,6 +55,34 @@ function tryPreBlock(source: string): FrontMatter | null {
     body,
     preHeading: source.slice(0, preMatch.index),
   };
+}
+
+// Fallback for upstream CIPs (e.g. cip-0095) that ship a closing `</pre>`
+// without a matching open; treat the slice between the orphaned close and
+// the next `</pre>` as the K:V block.
+function tryOrphanedPreClose(source: string): FrontMatter | null {
+  const firstClose = source.search(/<\/pre>/i);
+  if (firstClose === -1 || firstClose >= PRE_BLOCK_MAX_OFFSET) return null;
+  if (source.slice(0, firstClose).search(/<pre>/i) !== -1) return null;
+
+  const afterClose = firstClose + "</pre>".length;
+  const tail = source.slice(afterClose);
+  const secondCloseInTail = tail.search(/<\/pre>/i);
+  const blockText =
+    secondCloseInTail === -1 ? tail : tail.slice(0, secondCloseInTail);
+
+  if (!/^[A-Za-z][A-Za-z0-9_-]*\s*:/m.test(blockText.trim())) return null;
+
+  const meta = parseKVBlock(blockText);
+  if (Object.keys(meta).length === 0) return null;
+
+  const bodyStart =
+    secondCloseInTail === -1
+      ? source.length
+      : afterClose + secondCloseInTail + "</pre>".length;
+  const body = source.slice(bodyStart).replace(/^\s*\n+/, "");
+
+  return { meta, body };
 }
 
 function tryYamlFrontMatter(source: string): FrontMatter | null {

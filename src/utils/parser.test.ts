@@ -161,6 +161,37 @@ describe("parseFrontMatter", () => {
     const { meta } = parseFrontMatter(md);
     expect(meta).toEqual({});
   });
+
+  it("recovers metadata when the opening <pre> is missing (cip-0095 shape)", () => {
+    const md = [
+      "## CIP 0095",
+      "",
+      "</pre>",
+      "Number: CIP 0095",
+      "Layer: Governance / Ecosystem",
+      "Title: Onboard Mesh to Canton",
+      "Author(s): Jacob McCrum",
+      "Type: Governance",
+      "Status: Approved",
+      "</pre>",
+      "",
+      "## Abstract",
+      "Body here.",
+    ].join("\n");
+    const { meta, body } = parseFrontMatter(md);
+    expect(meta.title).toBe("Onboard Mesh to Canton");
+    expect(meta.type).toBe("Governance");
+    expect(meta.layer).toBe("Governance / Ecosystem");
+    expect(meta.status).toBe("Approved");
+    expect(body).toContain("## Abstract");
+    expect(body).toContain("Body here.");
+  });
+
+  it("does not hijack arbitrary markdown that happens to mention </pre>", () => {
+    const md = "# Real markdown\n\nWe write code like </pre> sometimes.";
+    const { meta } = parseFrontMatter(md);
+    expect(meta).toEqual({});
+  });
 });
 
 describe("extractRefs", () => {
