@@ -1,10 +1,28 @@
 import { groupColor } from "../utils/colors";
-import type { Cip } from "../utils/types";
+import type { Cip, CipRefs } from "../utils/types";
 import { StatusPill } from "./Pills";
 
 function truncate(s: string, n: number): string {
   if (!s) return "";
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+}
+
+function pad(n: number): string {
+  return `cip-${String(n).padStart(4, "0")}`;
+}
+
+function describeRefs(refs: CipRefs): string {
+  const parts: string[] = [];
+  if (refs.requires.length) {
+    parts.push(`Requires ${refs.requires.map(pad).join(", ")}`);
+  }
+  if (refs.replaces.length) {
+    parts.push(`Replaces ${refs.replaces.map(pad).join(", ")}`);
+  }
+  if (refs["replaced-by"].length) {
+    parts.push(`Replaced by ${refs["replaced-by"].map(pad).join(", ")}`);
+  }
+  return parts.join(" · ");
 }
 
 interface CIPCardProps {
@@ -19,6 +37,7 @@ export function CIPCard({ cip, active, onClick }: CIPCardProps) {
     cip.refs.requires.length +
     cip.refs.replaces.length +
     cip.refs["replaced-by"].length;
+  const refsTooltip = refCount > 0 ? describeRefs(cip.refs) : "";
   return (
     <button
       type="button"
@@ -40,7 +59,11 @@ export function CIPCard({ cip, active, onClick }: CIPCardProps) {
         {cip.type && cip.type !== cip.group && (
           <span className="pill type">{cip.type}</span>
         )}
-        {refCount > 0 && <span className="pill pill-refs">⌬ {refCount}</span>}
+        {refCount > 0 && (
+          <span className="pill pill-refs" title={refsTooltip}>
+            ⌬ {refCount}
+          </span>
+        )}
       </div>
     </button>
   );
