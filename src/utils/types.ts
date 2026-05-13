@@ -43,6 +43,14 @@ export interface Cip {
   // Bullet links from the original stub markdown (legacy CIPs that
   // ship as a thin pointer-to-PDF). Empty for structured CIPs.
   sourceLinks: SourceLink[];
+  // Present when the CIP is in the docs.canton.network catalogue;
+  // status/type/group on the parent Cip already reflect those values.
+  officialIndex?: OfficialIndexInfo;
+}
+
+export interface OfficialIndexInfo {
+  section: string;
+  status: string;
 }
 
 export interface FetchError {

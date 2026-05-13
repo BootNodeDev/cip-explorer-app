@@ -162,6 +162,18 @@
 .kv .v {
   color: var(--fg);
 }
+.kv .v a.official-link {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--fg) 40%, transparent);
+  text-underline-offset: 2px;
+}
+.kv .v a.official-link:hover {
+  text-decoration-color: var(--fg);
+}
+.kv .v .muted {
+  color: var(--fg-mute);
+}
 
 .rel-list {
   display: flex;

@@ -64,6 +64,14 @@ export function CIPCard({ cip, active, onClick }: CIPCardProps) {
             ⌬ {refCount}
           </span>
         )}
+        {cip.officialIndex && (
+          <span
+            className="pill pill-official"
+            title={`Listed in the official CIP index · ${cip.officialIndex.section}`}
+          >
+            📘 official
+          </span>
+        )}
       </div>
     </button>
   );

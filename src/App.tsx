@@ -11,6 +11,11 @@ import GraphView from "./GraphView";
 import { useSideWidth } from "./hooks/useSideWidth";
 import { useViewportBreakpoint } from "./hooks/useViewportBreakpoint";
 import { fetchAllCIPs } from "./utils/fetcher";
+import {
+  loadCachedOfficialIndex,
+  loadOfficialIndex,
+  reconcileWithOfficialIndex,
+} from "./utils/officialIndex";
 import { FetchResultSchema } from "./utils/schemas";
 import type { Cip, FetchError, FetchProgress } from "./utils/types";
 
@@ -124,11 +129,15 @@ function App() {
     setFetchError(null);
     setProgress({ done: 0, total: 0, phase: "init" });
     try {
-      const data = await fetchAllCIPs((p) => setProgress(p));
-      setCips(data.cips);
+      const [data, officialIndex] = await Promise.all([
+        fetchAllCIPs((p) => setProgress(p)),
+        loadOfficialIndex(),
+      ]);
+      setCips(reconcileWithOfficialIndex(data.cips, officialIndex));
       setErrors(data.errors);
       setFetchedAt(data.fetchedAt);
       try {
+        // Cache pristine; reconciliation re-applied at hydration.
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
       } catch (_e) {
         /* quota */
@@ -141,17 +150,22 @@ function App() {
     }
   }, []);
 
-  // Cache hydration; any parse failure falls through to a fresh fetch.
+  // Cache hydration; parse failure falls through to refresh.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(CACHE_KEY);
       if (raw) {
         const data = v.parse(FetchResultSchema, JSON.parse(raw));
         if (data.cips.length) {
-          setCips(data.cips);
+          const cachedIndex = loadCachedOfficialIndex();
+          setCips(reconcileWithOfficialIndex(data.cips, cachedIndex));
           setErrors(data.errors);
           setFetchedAt(data.fetchedAt || null);
           setLoading(false);
+          loadOfficialIndex().then((fresh) => {
+            if (!fresh) return;
+            setCips(reconcileWithOfficialIndex(data.cips, fresh));
+          });
           return;
         }
       }

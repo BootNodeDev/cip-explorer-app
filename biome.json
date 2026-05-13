@@ -8,7 +8,9 @@
   "files": {
     "includes": [
       "src/**/*.{js,jsx,ts,tsx,css}",
-      "vite.config.js",
+      "api/**/*.ts",
+      "vite-plugins/**/*.ts",
+      "vite.config.ts",
       "!**/node_modules",
       "!**/dist",
       "!**/coverage",

@@ -326,6 +326,12 @@
   border-color: color-mix(in srgb, var(--accent-2) 30%, transparent);
 }
 
+.pill.pill-official {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--fg) 30%, transparent);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+
 /* Tablet & smaller: tighten paddings */
 @media (max-width: 900px) {
   .group-scroll {

@@ -26,6 +26,6 @@
 
     "types": ["vite/client"]
   },
-  "include": ["src", "vite.config.js"],
+  "include": ["src", "api", "vite-plugins", "vite.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

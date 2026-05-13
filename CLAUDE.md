@@ -53,6 +53,7 @@ See [`architecture.md`](architecture.md) for the index: project structure, data 
 | The tech stack, scripts, env vars, or routing model | `architecture.md` → matching section |
 | The markdown rendering pipeline, link/image/PDF interception, or the lightboxes | `docs/markdown-rendering.md` |
 | Graph view physics, fit logic, or interaction handlers | `docs/graph-view.md` |
+| The official CIP catalogue cross-reference (parser, `/api/cip-index`, reconciliation rules, dev middleware) | `architecture.md` → *Key Abstractions* (Official catalogue cross-reference) |
 | Responsive breakpoints, bottom-sheet logic, or mobile graph split-pane | `architecture.md` → *Responsive* |
 | Function-style conventions (naming, phase grouping, comments) | `docs/code-style.md` |
 | A subsystem documented nowhere yet | Add a new `docs/<topic>.md` and link it from `architecture.md` |

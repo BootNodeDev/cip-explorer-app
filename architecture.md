@@ -11,7 +11,8 @@ No server, no auth, no database. All state lives in React + `localStorage`.
 | Framework | React 18.3 | Plain components, no router library |
 | Language | TypeScript 6 | `strict: false` for now (incremental migration), `allowJs` left on for friction-free interop |
 | Bundler | Vite 5 | `base: './'` for relative asset URLs |
-| Data fetching | Native `fetch` | GitHub REST + raw.githubusercontent |
+| Data fetching | Native `fetch` | GitHub REST + raw.githubusercontent; CORS-blocked sources hop through `/api/*` |
+| Edge / API | Vercel Functions (Node) + Vite dev middleware | One handler file at `api/<route>.ts` serves both prod and dev — see `vite-plugins/api-middleware.ts` |
 | Markdown | `marked` v12 + `highlight.js` v11 | Custom renderers for links/images/code |
 | Visualization | `d3-force` v3 | Manual SVG render, no d3 selection layer |
 | Styling | Hand-written CSS | Single `src/styles.css`, BEM-ish class names |
@@ -95,6 +96,8 @@ src/
 │   ├── parser.ts         ← markdown → CIP object
 │   ├── parser.test.ts
 │   ├── fetcher.ts        ← GitHub list + parallel fetch (Valibot at API boundary; merges legacy-bodies.json into stubs)
+│   ├── officialIndex.ts  ← parses docs.canton.network/.../cip-index.md, caches via /api/cip-index, reconciles the local corpus against it (catalogue wins on status/type/group)
+│   ├── officialIndex.test.ts
 │   ├── schemas.ts        ← Valibot schemas for GitHub trees + cache hydration
 │   ├── colors.ts         ← group → hex palette
 │   └── types.ts          ← shared CIP / fetch types
@@ -109,6 +112,10 @@ docs/
 (repo root)
 ├── .env.example          ← all VITE_* env vars, copy to .env.local for overrides
 ├── DEPLOY-NOTES.md       ← pre-deploy checklist (env vars, SEO, caching, etc.)
+├── api/                  ← Vercel Functions; one default-export per file
+│   └── cip-index.ts      ← proxies + parses the docs.canton.network catalogue (no CORS upstream)
+├── vite-plugins/
+│   └── api-middleware.ts ← dev-only: serves /api/* from the same handler files via Vite's middleware (Node Request/Response adapter)
 └── scripts/
     └── extract-legacy-bodies.mjs ← one-shot Node script: fetch each stub CIP's PDF, run pdf-parse, write src/data/legacy-bodies.json. Re-run when the canton-foundation/cips PDFs change.
 ```
@@ -120,6 +127,8 @@ docs/
 **Pure parsing layer** (`utils/parser.js`) is the only place that knows the shape of a Canton CIP markdown file. It's a contract boundary: `parseCIPMarkdown(num, md)` validates inputs and always returns a fully-populated CIP object (no `undefined` fields). Consumers can dot-access freely.
 
 **Network layer** (`utils/fetcher.js`) is the only module that touches the network. Returns `{ cips, errors, fetchedAt }` — never throws partial results.
+
+**Official catalogue cross-reference.** `utils/officialIndex.ts` calls `/api/cip-index`, parses the curated catalogue at `docs.canton.network/overview/reference/cip-index.md`, and reconciles the local corpus against it. For every catalogued CIP, the docs' `status`, `section`, and derived `type`/`group` win over the markdown parser's values; non-catalogued CIPs pass through untouched. The pristine corpus stays in localStorage so reclassification can be re-applied when the catalogue updates without re-fetching from GitHub. Hydration uses the cached index synchronously and refreshes it in the background. The Refresh button re-pulls both in parallel.
 
 **Markdown rendering** is the most complex non-graph subsystem: cross-CIP links, image rewriting, PDF interception, lightbox modals. Lives in `DetailPanel.jsx` plus the `*Lightbox.jsx` siblings. → see [docs/markdown-rendering.md](./docs/markdown-rendering.md)
 

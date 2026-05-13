@@ -42,6 +42,11 @@ const SourceLinkSchema = v.object({
   href: v.string(),
 });
 
+const OfficialIndexInfoSchema = v.object({
+  section: v.string(),
+  status: v.string(),
+});
+
 const CipSchema = v.object({
   num: v.number(),
   id: v.string(),
@@ -57,6 +62,7 @@ const CipSchema = v.object({
   refs: v.optional(CipRefsSchema, () => ({ ...EMPTY_REFS })),
   raw: v.optional(v.string(), ""),
   sourceLinks: v.optional(v.array(SourceLinkSchema), []),
+  officialIndex: v.optional(OfficialIndexInfoSchema),
 });
 
 const FetchErrorSchema = v.object({
