@@ -24,17 +24,177 @@ const CACHE_KEY = "cip-explorer.cache.v5";
 
 type View = "groups" | "graph";
 
-function readHashNum(): number | null {
+// Hash routing — paths would need server rewrites under `base: './'`.
+// Canonical writer output:
+//   #                                  → defaults
+//   #cip-NNNN                          → back-compat short form
+//   #<view>?cip=N&groupBy=X&status=A,B → anything non-default
+// Reader also accepts the legacy `#<view>` / `#<view>/cip-NNNN` forms.
+const VIEW_VALUES = new Set<View>(["groups", "graph"]);
+const GROUP_BY_VALUES = new Set<GroupBy>([
+  "group",
+  "status",
+  "author",
+  "type",
+  "layer",
+]);
+const DEFAULT_GROUP_BY: GroupBy = "status";
+const LEGACY_VIEW_RE = /^(groups|graph)(?:\/cip-(\d+))?$/i;
+const CIP_ONLY_RE = /^cip-(\d+)$/i;
+const VIEW_PREFIX_RE = /^(groups|graph)(?:\?(.*))?$/i;
+
+interface HashState {
+  view: View;
+  selectedNum: number | null;
+  groupBy: GroupBy;
+  statusFilter: StatusFilter;
+}
+
+function parseStatusCsv(raw: string | null): StatusFilter {
+  if (!raw) {
+    return new Set();
+  }
+  return new Set(
+    raw
+      .split(",")
+      .map((token) => token.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+function parseCipNum(raw: string | null): number | null {
+  if (!raw) {
+    return null;
+  }
+  const parsed = parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function defaultsHashState(): HashState {
+  return {
+    view: "groups",
+    selectedNum: null,
+    groupBy: DEFAULT_GROUP_BY,
+    statusFilter: new Set(),
+  };
+}
+
+function splitViewAndParams(raw: string): { view: View; paramString: string } {
+  const withPrefix = raw.match(VIEW_PREFIX_RE);
+  if (withPrefix?.[1]) {
+    return {
+      view: withPrefix[1].toLowerCase() as View,
+      paramString: withPrefix[2] ?? "",
+    };
+  }
+  const paramString = raw.startsWith("?") ? raw.slice(1) : raw;
+  return { view: "groups", paramString };
+}
+
+function readHashState(): HashState {
   try {
-    const m = (window.location.hash || "").match(/^#cip-(\d+)$/i);
-    if (m?.[1] !== undefined) {
-      const n = parseInt(m[1], 10);
-      if (Number.isFinite(n)) return n;
+    const raw = (window.location.hash || "").replace(/^#/, "");
+    if (!raw) {
+      return defaultsHashState();
     }
-  } catch (_e) {
+
+    // Back-compat: bare `cip-NNNN` → groups view with that CIP selected.
+    const cipOnly = raw.match(CIP_ONLY_RE);
+    if (cipOnly?.[1] !== undefined) {
+      return {
+        ...defaultsHashState(),
+        selectedNum: parseCipNum(cipOnly[1]),
+      };
+    }
+
+    // Back-compat: `<view>` or `<view>/cip-NNNN` (no query string).
+    const legacy = raw.match(LEGACY_VIEW_RE);
+    if (legacy?.[1] && !raw.includes("?")) {
+      const view = legacy[1].toLowerCase() as View;
+      const selectedNum = parseCipNum(legacy[2] ?? null);
+      return { ...defaultsHashState(), view, selectedNum };
+    }
+
+    // Canonical: `<view>?<params>` (view optional; defaults to groups).
+    const { view, paramString } = splitViewAndParams(raw);
+    const params = new URLSearchParams(paramString);
+
+    const rawGroupBy = params.get("groupBy");
+    const groupBy =
+      rawGroupBy && GROUP_BY_VALUES.has(rawGroupBy as GroupBy)
+        ? (rawGroupBy as GroupBy)
+        : DEFAULT_GROUP_BY;
+
+    return {
+      view: VIEW_VALUES.has(view) ? view : "groups",
+      selectedNum: parseCipNum(params.get("cip")),
+      groupBy,
+      statusFilter: parseStatusCsv(params.get("status")),
+    };
+  } catch (_error) {
     /* ignore */
   }
-  return null;
+  return defaultsHashState();
+}
+
+function statusFilterEquals(
+  first: StatusFilter,
+  second: StatusFilter,
+): boolean {
+  if (first === second) {
+    return true;
+  }
+  if (first.size !== second.size) {
+    return false;
+  }
+  for (const value of first) {
+    if (!second.has(value)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function writeHashState(state: HashState): string {
+  const groupByDefault = state.groupBy === DEFAULT_GROUP_BY;
+  const statusDefault = state.statusFilter.size === 0;
+  const hasOnlySelection =
+    state.view === "groups" &&
+    state.selectedNum != null &&
+    groupByDefault &&
+    statusDefault;
+  const isPristine =
+    state.view === "groups" &&
+    state.selectedNum == null &&
+    groupByDefault &&
+    statusDefault;
+
+  if (isPristine) {
+    return "";
+  }
+  if (hasOnlySelection) {
+    return `#cip-${String(state.selectedNum).padStart(4, "0")}`;
+  }
+
+  const params = new URLSearchParams();
+  if (state.selectedNum != null) {
+    params.set("cip", String(state.selectedNum));
+  }
+  if (!groupByDefault) {
+    params.set("groupBy", state.groupBy);
+  }
+  if (!statusDefault) {
+    // Deterministic order so the URL stays stable across re-renders.
+    const sortedStatuses = [...state.statusFilter].sort();
+    params.set("status", sortedStatuses.join(","));
+  }
+
+  const prefix = state.view === "groups" ? "" : state.view;
+  const query = params.toString();
+  if (!prefix && !query) {
+    return "";
+  }
+  return `#${prefix}${query ? `?${query}` : ""}`;
 }
 
 function formatFetchedRel(fetchedAt: string | null): string {
@@ -60,13 +220,17 @@ function App() {
     total: 0,
     phase: "init",
   });
-  const [view, setView] = useState<View>("groups");
-  const [groupBy, setGroupBy] = useState<GroupBy>("status");
+  // One snapshot at mount keeps the four URL-driven knobs in sync.
+  const initialHashState = useMemo(() => readHashState(), []);
+  const [view, setView] = useState<View>(initialHashState.view);
+  const [groupBy, setGroupBy] = useState<GroupBy>(initialHashState.groupBy);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
-    () => new Set(),
+    initialHashState.statusFilter,
   );
-  const [selectedNum, setSelectedNum] = useState<number | null>(readHashNum);
+  const [selectedNum, setSelectedNum] = useState<number | null>(
+    initialHashState.selectedNum,
+  );
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const breakpoint = useViewportBreakpoint();
@@ -177,24 +341,33 @@ function App() {
     refresh();
   }, [refresh]);
 
-  // Hash -> selectedNum (mount + back/forward).
+  // Hash → state. Each setter is gated on actual change so unrelated
+  // downstream effects don't re-fire when the hash didn't move that knob.
   useEffect(() => {
     const readHash = (): void => {
-      const n = readHashNum();
-      setSelectedNum((prev) => (prev === n ? prev : n));
+      const next = readHashState();
+      setView((prev) => (prev === next.view ? prev : next.view));
+      setSelectedNum((prev) =>
+        prev === next.selectedNum ? prev : next.selectedNum,
+      );
+      setGroupBy((prev) => (prev === next.groupBy ? prev : next.groupBy));
+      setStatusFilter((prev) =>
+        statusFilterEquals(prev, next.statusFilter) ? prev : next.statusFilter,
+      );
     };
     readHash();
     window.addEventListener("hashchange", readHash);
     return () => window.removeEventListener("hashchange", readHash);
   }, []);
 
+  // state → hash. One pushState per user-driven change so back/forward
+  // navigates the whole view shape together.
   useEffect(() => {
-    const want =
-      selectedNum != null ? `#cip-${String(selectedNum).padStart(4, "0")}` : "";
+    const want = writeHashState({ view, selectedNum, groupBy, statusFilter });
     if (window.location.hash === want) return;
     const url = window.location.pathname + window.location.search + want;
     window.history.pushState(null, "", url);
-  }, [selectedNum]);
+  }, [view, selectedNum, groupBy, statusFilter]);
 
   // A new selection always opens the sheet at half-snap, never resumes at full.
   useEffect(() => {
