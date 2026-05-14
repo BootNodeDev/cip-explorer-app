@@ -45,7 +45,7 @@ If you fork for a different attribution, edit them directly in `index.html`.
 | Path                  | Status   | Notes                                                                 |
 |-----------------------|----------|-----------------------------------------------------------------------|
 | `public/og.png`       | missing  | 1200×630, used by Open Graph and Twitter card                         |
-| `public/favicon.svg`  | missing  | Browser tab icon. SVG inherits the dark theme via `prefers-color-scheme` |
+| `public/favicon.svg`  | shipped  | Browser tab icon. Rasterized into `favicon.ico`, `apple-touch-icon.png`, and 192/512 manifest icons (both `any` and `maskable` purposes). Wired in `index.html` alongside `public/manifest.webmanifest`. |
 | `public/robots.txt`   | missing  | Allow all by default. Required if you add a sitemap                   |
 | `public/sitemap.xml`  | missing  | Optional — only one canonical page exists today (CIPs are hash routes) |
 
