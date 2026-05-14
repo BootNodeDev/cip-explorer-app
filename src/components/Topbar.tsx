@@ -4,7 +4,7 @@ import { DATA_REPO } from "../utils/config";
 import type { GroupBy } from "./GroupedView";
 import ThemeToggle from "./ThemeToggle";
 
-type View = "groups" | "graph";
+type View = "groups" | "graph" | "forum";
 
 interface TopbarProps {
   view: View;
@@ -57,6 +57,13 @@ function ViewToggle({
         onClick={() => onChange("graph")}
       >
         ◌ Graph
+      </button>
+      <button
+        type="button"
+        className={view === "forum" ? "active" : ""}
+        onClick={() => onChange("forum")}
+      >
+        💬 Forum
       </button>
     </div>
   );

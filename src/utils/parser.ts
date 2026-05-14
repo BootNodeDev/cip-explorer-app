@@ -24,14 +24,17 @@ const CIP_REF_RE = /\bcip[-_\s]?0*(\d{1,4})\b/gi;
 const PRE_BLOCK_MAX_OFFSET = 2000;
 
 // Canton CIPs lead with a `<pre>` block of "Key: value" lines; legacy ones
-// use YAML `---` fences instead.
+// use YAML `---` fences instead. A handful (e.g. cip-0090) write the
+// front-matter as a run of bold-markdown key lines (`**Key:** value`),
+// handled by the last fallback.
 function parseFrontMatter(markdown: string): FrontMatter {
   const source = markdown.replace(/^﻿/, "").replace(/^\s+/, "");
 
   return (
     tryPreBlock(source) ??
     tryYamlFrontMatter(source) ??
-    tryOrphanedPreClose(source) ?? { meta: {}, body: source }
+    tryOrphanedPreClose(source) ??
+    tryBoldKeyBlock(source) ?? { meta: {}, body: source }
   );
 }
 
@@ -83,6 +86,110 @@ function tryOrphanedPreClose(source: string): FrontMatter | null {
   const body = source.slice(bodyStart).replace(/^\s*\n+/, "");
 
   return { meta, body };
+}
+
+// Bold-markdown front-matter (cip-0090 shape: `**Key:** value` lines,
+// with the colon optionally outside the bold). Bounded by the next
+// heading or non-matching line so bold prose can't masquerade as keys.
+const BOLD_KEY_INSIDE_RE =
+  /^\*\*([A-Za-z][A-Za-z0-9_-]*(?:\([^)]*\))?)\s*:\*\*\s*(.*?)\s*$/;
+const BOLD_KEY_OUTSIDE_RE =
+  /^\*\*([A-Za-z][A-Za-z0-9_-]*(?:\([^)]*\))?)\*\*\s*:\s*(.*?)\s*$/;
+
+function stripBoldKey(line: string): string | null {
+  const inside = line.match(BOLD_KEY_INSIDE_RE);
+  if (inside?.[1] !== undefined && inside[2] !== undefined) {
+    return `${inside[1]}: ${inside[2]}`;
+  }
+  const outside = line.match(BOLD_KEY_OUTSIDE_RE);
+  if (outside?.[1] !== undefined && outside[2] !== undefined) {
+    return `${outside[1]}: ${outside[2]}`;
+  }
+  return null;
+}
+
+function tryBoldKeyBlock(source: string): FrontMatter | null {
+  const lines = source.split("\n");
+  let cursor = 0;
+  const skipBlank = (): void => {
+    while (cursor < lines.length && (lines[cursor] ?? "").trim() === "") {
+      cursor++;
+    }
+  };
+
+  skipBlank();
+  let preHeading: string | undefined;
+  if (cursor < lines.length && /^#\s+/.test(lines[cursor] ?? "")) {
+    preHeading = lines[cursor];
+    cursor++;
+  }
+  skipBlank();
+
+  if (
+    cursor >= lines.length ||
+    stripBoldKey((lines[cursor] ?? "").trim()) === null
+  ) {
+    return null;
+  }
+
+  const stripped: string[] = [];
+  let lastWasKey = false;
+  while (cursor < lines.length) {
+    const rawLine = (lines[cursor] ?? "").trim();
+
+    if (rawLine === "") {
+      // Blank line is OK iff the next non-blank is another bold-key.
+      let probeIndex = cursor + 1;
+      while (
+        probeIndex < lines.length &&
+        (lines[probeIndex] ?? "").trim() === ""
+      ) {
+        probeIndex++;
+      }
+      if (probeIndex >= lines.length) {
+        break;
+      }
+
+      const nextLine = (lines[probeIndex] ?? "").trim();
+      if (/^#{1,6}\s+/.test(nextLine) || stripBoldKey(nextLine) === null) {
+        break;
+      }
+
+      stripped.push("");
+      cursor++;
+      continue;
+    }
+
+    if (/^#{1,6}\s+/.test(rawLine)) {
+      break;
+    }
+
+    const keyValueLine = stripBoldKey(rawLine);
+    if (keyValueLine !== null) {
+      stripped.push(keyValueLine);
+      lastWasKey = true;
+      cursor++;
+      continue;
+    }
+
+    // Continuation of the previous key; without one, we've left the block.
+    if (!lastWasKey) {
+      break;
+    }
+    stripped.push(rawLine);
+    cursor++;
+  }
+
+  const meta = parseKVBlock(stripped.join("\n"));
+  if (Object.keys(meta).length === 0) {
+    return null;
+  }
+
+  const body = lines
+    .slice(cursor)
+    .join("\n")
+    .replace(/^\s*\n+/, "");
+  return { meta, body, preHeading };
 }
 
 function tryYamlFrontMatter(source: string): FrontMatter | null {

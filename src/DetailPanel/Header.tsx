@@ -2,16 +2,30 @@ import { GroupPill, StatusPill } from "../components/Pills";
 import { REPO_HTML_URL } from "../utils/config";
 import type { Cip } from "../utils/types";
 
-type Tab = "overview" | "body";
+export type Tab = "overview" | "body" | "discovery";
 
 interface HeaderProps {
   cip: Cip;
   tab: Tab;
   setTab: (t: Tab) => void;
   onClose?: (() => void) | undefined;
+  // Count of items across all Discovery sources (forum mentions, future
+  // GitHub conversations, etc). Drives the tab badge. 0 → no badge.
+  discoveryCount: number;
+  // True while at least one Discovery source is still resolving. Doesn't
+  // gate the count (which reflects what we've got so far) but lets the
+  // tab pulse if we want to surface "data is still coming in".
+  discoveryLoading: boolean;
 }
 
-function Header({ cip, tab, setTab, onClose }: HeaderProps) {
+function Header({
+  cip,
+  tab,
+  setTab,
+  onClose,
+  discoveryCount,
+  discoveryLoading,
+}: HeaderProps) {
   const ghUrl = `${REPO_HTML_URL}/blob/main/${cip.id}/${cip.id}.md`;
   return (
     <div className="detail-header">
@@ -74,6 +88,19 @@ function Header({ cip, tab, setTab, onClose }: HeaderProps) {
           onClick={() => setTab("body")}
         >
           Full Text
+        </button>
+        <button
+          type="button"
+          className={`detail-tab ${tab === "discovery" ? "active" : ""}${
+            discoveryLoading ? " loading" : ""
+          }`}
+          onClick={() => setTab("discovery")}
+          title="Forum mentions, GitHub conversations, and other off-spec context"
+        >
+          Discovery <span className="tab-beta">beta</span>
+          {discoveryCount > 0 && (
+            <span className="tab-badge">{discoveryCount}</span>
+          )}
         </button>
       </div>
     </div>

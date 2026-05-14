@@ -1,0 +1,544 @@
+/* Forum enrichment surfaces: Discovery tab inside the detail panel, the
+   top-level Forum view, mention pill on CIPCards, and the post reader.
+   The Discovery tab subsumed what used to be a per-CIP "Discussions"
+   section in the Overview — no inline forum content there anymore. */
+
+/* --- Group chips (shared across Discovery, Forum view, post reader) ----- */
+.forum-group-chip,
+.forum-row-group {
+  display: inline-flex;
+  align-items: center;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  color: var(--fg-dim);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.forum-group-chip.group-cip-announce,
+.forum-row-group.group-cip-announce {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.forum-group-chip.group-globalSyncForum,
+.forum-row-group.group-globalSyncForum {
+  background: color-mix(in srgb, var(--accent-2) 12%, transparent);
+  color: var(--accent-2);
+  border-color: color-mix(in srgb, var(--accent-2) 30%, transparent);
+}
+/* Canton Network Forum (Discourse). Distinct from the groups.io tints —
+   uses --good so all three sources read clearly side-by-side in a row. */
+.forum-group-chip.group-canton-forum,
+.forum-row-group.group-canton-forum {
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 30%, transparent);
+}
+.discovery-row-author {
+  color: var(--fg-dim);
+  font-weight: 500;
+}
+.discovery-row-dot {
+  color: var(--fg-mute);
+}
+.discovery-row-date {
+  color: var(--fg-mute);
+}
+/* --- Mention pill on CIP cards ------------------------------------------- */
+
+.pill.pill-forum {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* --- Forum top-level view ------------------------------------------------ */
+
+.forum-view {
+  /* The .main container is overflow:hidden; this is the scroll context. */
+  height: 100%;
+  overflow-y: auto;
+  padding: 22px 22px 60px 22px;
+}
+.forum-view-inner {
+  max-width: 880px;
+  margin: 0 auto;
+}
+.forum-view-header {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.forum-view-header-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.forum-view-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.forum-view-meta {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-mute);
+}
+.forum-view-scope {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg-mute);
+  max-width: 640px;
+}
+.forum-view-scope a {
+  color: var(--fg-dim);
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 2px;
+}
+.forum-view-scope a:hover {
+  color: var(--fg);
+}
+.forum-view-scope strong {
+  color: var(--fg-dim);
+  font-weight: 600;
+}
+.forum-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.forum-filter-time {
+  /* Make the time-window chips visually distinct from the
+     mode toggle by toning the unselected ones down. */
+  font-family: "JetBrains Mono", monospace;
+}
+.forum-filter-count {
+  margin-left: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-mute);
+}
+.forum-empty {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--fg-mute);
+  font-size: 13px;
+}
+.forum-row {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-decoration: none;
+  text-align: left;
+  font-family: inherit;
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.forum-row:hover {
+  background: var(--bg-3);
+  border-color: var(--line-2);
+}
+.forum-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.forum-row-author {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-dim);
+  font-weight: 500;
+}
+.forum-row-date {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-mute);
+}
+.forum-row-refs {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.forum-row-ref {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.forum-row-subject {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg);
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+.forum-row-excerpt {
+  font-size: 12px;
+  color: var(--fg-dim);
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .forum-view {
+    padding: 16px 14px 80px 14px;
+  }
+  .forum-view-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
+/* --- Forum post reader (side-panel / bottom-sheet view of one post) ----- */
+
+.post-reader {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+}
+.post-reader-bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  z-index: 1;
+}
+.post-reader-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-dim);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.post-reader-back:hover {
+  background: var(--bg-3);
+  border-color: var(--line-2);
+  color: var(--fg);
+}
+.post-reader-external {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-mute);
+  text-decoration: none;
+  padding: 5px 8px;
+  border-radius: 6px;
+  transition: all 0.12s;
+}
+.post-reader-external:hover {
+  color: var(--fg);
+  background: var(--bg-2);
+}
+.post-reader-loading,
+.post-reader-error {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--fg-mute);
+}
+.post-reader-error-title {
+  font-size: 14px;
+  color: var(--danger);
+  margin-bottom: 8px;
+}
+.post-reader-error-msg {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  margin-bottom: 16px;
+  color: var(--fg-dim);
+}
+.post-reader-error-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.post-reader-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--fg-dim);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.post-reader-retry:hover {
+  background: var(--bg-3);
+  border-color: var(--line-2);
+  color: var(--fg);
+}
+.post-reader-body {
+  padding: 18px 22px 60px 22px;
+}
+.post-reader-head {
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.post-reader-subject {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--fg);
+  line-height: 1.3;
+}
+.post-reader-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.post-reader-author {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: var(--fg-dim);
+}
+.post-reader-date {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-mute);
+}
+.post-reader-text {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--fg);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.post-reader-truncated {
+  margin-top: 24px;
+  padding: 12px 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 12px;
+  color: var(--fg-mute);
+}
+
+/* --- Discovery tab (per-CIP off-spec context) --------------------------- */
+
+/* Filter chip strip — one chip per source we searched, plus an "All" chip
+   at the head. Active chip gets a stronger background. Disabled chips
+   render but de-emphasised when their source returned zero. */
+.discovery-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px 0;
+  padding: 0 0 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.discovery-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-dim);
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.discovery-chip:hover:not(:disabled) {
+  background: var(--bg-3);
+  border-color: var(--line-2);
+  color: var(--fg);
+}
+.discovery-chip.active {
+  background: var(--bg-3);
+  border-color: var(--line-2);
+  color: var(--fg);
+  font-weight: 500;
+}
+.discovery-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.discovery-chip-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: var(--bg);
+  color: var(--fg-mute);
+}
+.discovery-chip.active .discovery-chip-count {
+  background: var(--bg);
+  color: var(--fg-dim);
+}
+
+/* Row list — recency-sorted across all sources, each row tagged with its
+   source via .forum-group-chip. */
+.discovery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.discovery-row {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.discovery-row:hover {
+  background: var(--bg-3);
+  border-color: var(--line-2);
+}
+.discovery-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--fg-mute);
+  flex-wrap: wrap;
+}
+.discovery-row-subject {
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+.discovery-row-excerpt {
+  color: var(--fg-dim);
+  font-size: 12px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Empty + loading + footnote states */
+.discovery-empty {
+  padding: 32px 20px;
+  text-align: center;
+}
+.discovery-empty-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--fg-dim);
+  margin-bottom: 8px;
+}
+.discovery-empty-body {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-mute);
+  max-width: 380px;
+  margin: 0 auto;
+}
+.discovery-empty-filter {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--fg-mute);
+}
+.discovery-loading {
+  padding: 32px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.discovery-footnote {
+  margin-top: 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: var(--fg-mute);
+  text-align: center;
+  opacity: 0.7;
+}
+
+/* --- Detail-tab badge + beta tag --------------------------------------- */
+
+.detail-tab .tab-beta {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 4px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-mute);
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  vertical-align: 1px;
+}
+.detail-tab .tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.detail-tab.active .tab-badge {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--fg);
+}

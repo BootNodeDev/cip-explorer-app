@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageLightbox } from "../components/ImageLightbox";
 import { PdfLightbox } from "../components/PdfLightbox";
+import { useForum } from "../hooks/useForum";
 import type { Cip } from "../utils/types";
-import Header from "./Header";
+import DiscoveryTab from "./DiscoveryTab";
+import Header, { type Tab } from "./Header";
 import Metadata from "./Metadata";
 import type { Hljs } from "./markdownRenderers";
 import Relationships from "./Relationships";
@@ -25,6 +27,7 @@ interface DetailPanelProps {
   byNum: Map<number, Cip>;
   onSelect: (cip: Cip) => void;
   onClose?: () => void;
+  onOpenForumPost?: (url: string) => void;
 }
 
 function DetailEmpty() {
@@ -58,8 +61,14 @@ function useLazyHljs(): Hljs | null {
   return hljs;
 }
 
-function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
-  const [tab, setTab] = useState<"overview" | "body">("overview");
+function DetailPanel({
+  cip,
+  byNum,
+  onSelect,
+  onClose,
+  onOpenForumPost,
+}: DetailPanelProps) {
+  const [tab, setTab] = useState<Tab>("overview");
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
   const [pdf, setPdf] = useState<PdfState | null>(null);
   const hljs = useLazyHljs();
@@ -67,11 +76,10 @@ function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
   const detailRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
-  // Reset every scrollable ancestor when the user switches to a different
-  // CIP via a cross-link — landing mid-document in a doc you've never read
-  // is disorienting. Walks up because the active scroller differs across
-  // desktop (.detail-content) and mobile (the wrapping bottom sheet).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: cip?.num is the trigger; the body intentionally reads no React state.
+  // Reset scroll on CIP or tab change — landing mid-document is
+  // disorienting. Walks up because the scroller is .detail-content on
+  // desktop but the wrapping bottom sheet on mobile.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cip?.num and tab are the triggers.
   useEffect(() => {
     let node: HTMLElement | null = contentRef.current;
     while (node) {
@@ -81,7 +89,15 @@ function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
       }
       node = node.parentElement;
     }
-  }, [cip?.num]);
+  }, [cip?.num, tab]);
+
+  // Forum / Discovery wiring. The Canton archive is now fully indexed
+  // into the snapshot by the cron at /api/cron/canton-index, so every
+  // mention (groups.io + Canton) flows through one synchronous call —
+  // no per-CIP lazy fetch, no Discovery-tab-only loading state.
+  const { snapshot, getMentionsForCip, getGroupLabel } = useForum();
+  const discoveryAll = cip != null ? getMentionsForCip(cip.num) : ([] as const);
+  const searchedSources = new Set(snapshot?.groups.map((g) => g.slug) ?? []);
 
   useDocumentClicks({
     rootRef: detailRef,
@@ -94,9 +110,18 @@ function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
 
   if (!cip) return <DetailEmpty />;
 
+  const discoveryCount = discoveryAll.length;
+
   return (
     <div className="detail" ref={detailRef}>
-      <Header cip={cip} tab={tab} setTab={setTab} onClose={onClose} />
+      <Header
+        cip={cip}
+        tab={tab}
+        setTab={setTab}
+        onClose={onClose}
+        discoveryCount={discoveryCount}
+        discoveryLoading={false}
+      />
 
       <div className="detail-content" ref={contentRef}>
         {tab === "overview" && (
@@ -122,6 +147,17 @@ function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
               dangerouslySetInnerHTML={{ __html: html }}
             />
           </div>
+        )}
+
+        {tab === "discovery" && onOpenForumPost && (
+          <DiscoveryTab
+            cipNum={cip.num}
+            merged={[...discoveryAll]}
+            loadingSources={new Set()}
+            searchedSources={searchedSources}
+            getGroupLabel={getGroupLabel}
+            onOpenPost={onOpenForumPost}
+          />
         )}
       </div>
       <ImageLightbox

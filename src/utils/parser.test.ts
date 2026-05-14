@@ -192,6 +192,46 @@ describe("parseFrontMatter", () => {
     const { meta } = parseFrontMatter(md);
     expect(meta).toEqual({});
   });
+
+  it("parses bold-markdown front-matter (cip-0090 shape)", () => {
+    const md = [
+      "# CIP-0090: Onboard USDT0 to Canton",
+      "",
+      "**CIP:** 0090  ",
+      "**Layer:** Governance / Ecosystem  ",
+      "**Title:** Onboard USDT0 to Canton  ",
+      "**Author(s):** W Eric Saraniecki   ",
+      "**Type:** Governance  ",
+      "**Status:** Approved  ",
+      "**Created:** 2025-10-28 ",
+      "",
+      "## Abstract",
+      "Body prose.",
+    ].join("\n");
+    const { meta, body } = parseFrontMatter(md);
+    expect(meta.title).toBe("Onboard USDT0 to Canton");
+    expect(meta.layer).toBe("Governance / Ecosystem");
+    expect(meta.type).toBe("Governance");
+    expect(meta.status).toBe("Approved");
+    expect(meta.created).toBe("2025-10-28");
+    expect(body).toContain("## Abstract");
+    expect(body).toContain("Body prose.");
+  });
+
+  it("accepts bold-markdown with the colon outside the bold marker", () => {
+    const md = ["**Title**: Whatever", "**Status**: Draft", "", "Body."].join(
+      "\n",
+    );
+    const { meta } = parseFrontMatter(md);
+    expect(meta.title).toBe("Whatever");
+    expect(meta.status).toBe("Draft");
+  });
+
+  it("does not treat prose with bold emphasis as front-matter", () => {
+    const md = "# Heading\n\nA paragraph with **emphasis**: not a key line.";
+    const { meta } = parseFrontMatter(md);
+    expect(meta).toEqual({});
+  });
 });
 
 describe("extractRefs", () => {

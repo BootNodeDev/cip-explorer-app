@@ -6,3 +6,8 @@ dist
 .claude/settings.local.json
 .superpowers/
 .vercel
+
+# Local-dev fallback for the Canton index storage layer. In production
+# this data lives in Vercel Blob; locally we mirror it to disk so dev
+# without `vercel link` still has working state.
+.vercel-blob-mock/

@@ -1,8 +1,8 @@
 # Architecture Overview
 
-Single-page browser app that fetches the [Canton Improvement Proposals](https://github.com/canton-foundation/cips) corpus from GitHub, parses each CIP's markdown, and lets the user explore them as either a grouped card list or a force-directed graph.
+Single-page browser app that fetches the [Canton Improvement Proposals](https://github.com/canton-foundation/cips) corpus from GitHub, parses each CIP's markdown, and lets the user explore them as a grouped card list, a force-directed graph, or a community forum view. The forum view + per-CIP discussions are powered by **edge functions** that scrape the Global Synchronizer Forum and `cip-announce` mailing list on demand — no scraped data ships in git.
 
-No server, no auth, no database. All state lives in React + `localStorage`.
+Static SPA + two thin edge functions. No persistent backend, no auth, no database. The SPA fetches the forum index once per session, caches it in `localStorage`, and lazily fetches individual post bodies into a side-panel reader.
 
 ## Tech Stack
 
@@ -86,6 +86,7 @@ src/
 │       └── index.tsx
 ├── hooks/                ← generic, reusable React hooks
 │   ├── useElementSize.ts ← ResizeObserver-backed element size with sync onMeasure
+│   ├── useForum.tsx      ← context + provider: fetches /api/forum-snapshot, hydrates from localStorage, exposes mentions index
 │   ├── useSideWidth.ts   ← persisted resize-handle state
 │   ├── useViewportBreakpoint.ts ← matchMedia → "mobile" | "tablet" | "desktop"
 │   └── useViewportBreakpoint.test.ts
@@ -96,26 +97,41 @@ src/
 │   ├── parser.ts         ← markdown → CIP object
 │   ├── parser.test.ts
 │   ├── fetcher.ts        ← GitHub list + parallel fetch (Valibot at API boundary; merges legacy-bodies.json into stubs)
-│   ├── officialIndex.ts  ← parses docs.canton.network/.../cip-index.md, caches via /api/cip-index, reconciles the local corpus against it (catalogue wins on status/type/group)
+│   ├── officialIndex.ts  ← caches /api/cip-index, reconciles the local corpus against it (catalogue wins on status/type/group)
 │   ├── officialIndex.test.ts
+│   ├── forum.ts          ← runtime loader: fetch /api/forum-snapshot, localStorage cache, fetch /api/forum-message
+│   ├── forumMentions.ts  ← pure regex matcher (CIP-NNNN → number list)
+│   ├── forumMentions.test.ts
 │   ├── schemas.ts        ← Valibot schemas for GitHub trees + cache hydration
 │   ├── colors.ts         ← group → hex palette
 │   └── types.ts          ← shared CIP / fetch types
 └── vite-env.d.ts         ← typings for import.meta.env
 
+api/                       ← Vercel Functions (Node runtime); one default-export per file
+├── _index-parser.ts      ← pure parser for the docs.canton.network catalogue (shared with /api/cip-index)
+├── _scrape.ts            ← shared groups.io parsing: balanced-div extractor, htmlToText, scrapeAllGroups
+├── _canton.ts            ← shared Canton-Forum (Discourse) parsing: page walker, per-topic fetcher
+├── _storage.ts           ← Canton archive storage abstraction (Vercel Blob in prod, file in dev)
+├── cip-index.ts          ← GET /api/cip-index — proxies + parses the docs.canton.network catalogue
+├── forum-snapshot.ts     ← GET /api/forum-snapshot — merges live groups.io + stored Canton index
+├── forum-message.ts      ← GET /api/forum-message?url=… — polymorphic single-post proxy
+└── cron/
+    └── canton-index.ts   ← cron handler — incremental Discourse walk, persists to storage
+
+vite-plugins/
+└── api-middleware.ts     ← serves /api/* in dev by loading the same Node-style handlers via Vite's SSR loader
+
 docs/
 ├── markdown-rendering.md ← marked pipeline, link/image/PDF interception, lightboxes
 ├── graph-view.md         ← d3-force physics, fit-to-view, drag interaction
 ├── code-style.md         ← function-internals readability lens (apply on every function)
+├── forum-enrichment.md   ← forum pipeline + mention matching + side-panel reader
 └── tailwind-incremental.md ← deferred plan: add Tailwind v4 utilities without rewrites
 
 (repo root)
 ├── .env.example          ← all VITE_* env vars, copy to .env.local for overrides
 ├── DEPLOY-NOTES.md       ← pre-deploy checklist (env vars, SEO, caching, etc.)
-├── api/                  ← Vercel Functions; one default-export per file
-│   └── cip-index.ts      ← proxies + parses the docs.canton.network catalogue (no CORS upstream)
-├── vite-plugins/
-│   └── api-middleware.ts ← dev-only: serves /api/* from the same handler files via Vite's middleware (Node Request/Response adapter)
+├── vercel.ts             ← Vercel project config (crons schedule, build settings)
 └── scripts/
     └── extract-legacy-bodies.mjs ← one-shot Node script: fetch each stub CIP's PDF, run pdf-parse, write src/data/legacy-bodies.json. Re-run when the canton-foundation/cips PDFs change.
 ```
@@ -133,6 +149,8 @@ docs/
 **Markdown rendering** is the most complex non-graph subsystem: cross-CIP links, image rewriting, PDF interception, lightbox modals. Lives in `DetailPanel.jsx` plus the `*Lightbox.jsx` siblings. → see [docs/markdown-rendering.md](./docs/markdown-rendering.md)
 
 **Graph view** has its own non-trivial logic: force tuning, single-shot fit-on-settle, drag-without-jump. Lives in `GraphView.jsx`. → see [docs/graph-view.md](./docs/graph-view.md)
+
+**Forum enrichment / Discovery tab** ships zero forum data in git. groups.io lists are bulk-scraped on every snapshot request; the Canton Network Forum (Discourse) is maintained by a daily Vercel Cron that persists a topic-keyed index to Vercel Blob, which the snapshot endpoint reads from in parallel with the groups.io walk. All three endpoints (`/api/forum-snapshot`, `/api/forum-message`, `/api/cron/canton-index`) run on Vercel Functions' Node runtime (Fluid Compute). The SPA fetches one unified snapshot, caches in localStorage, and renders a dedicated **Discovery [beta]** tab in the detail panel — `Overview` stays canonical, Discovery aggregates all off-spec context (forum mentions today; GitHub conversations, vote outcomes, related-CIP cross-refs, Splice release notes tomorrow). Clicking any Discovery row opens the post in an **in-app side-panel reader**. → see [docs/forum-enrichment.md](./docs/forum-enrichment.md)
 
 ## Routes
 
@@ -173,11 +191,20 @@ Same rule in JS (`useViewportBreakpoint`) and CSS (`@media (max-width: 640px), (
 
 ## Data Flow
 
+**CIP corpus (existing):**
+
 1. **Mount** — `App.jsx` reads `localStorage['cip-explorer.cache.v5']`. If present, hydrate `cips` and skip the network. Otherwise, call `refresh()`.
 2. **Refresh** — `fetchAllCIPs()` lists repo directories matching `cip-NNNN`, fetches each `.md` in chunks of 8, parses via `parseCIPMarkdown`, returns sorted by num. Result is cached.
 3. **Filter** — `App.filtered` applies the active status-chip filter. Search is *not* a filter — it's surfaced as a "Search results" pseudo-group at the top of the grouped view, and it dims non-matching nodes in the graph.
 4. **Selection** — hash → `selectedNum` (one-way on mount/back-forward); `selectedNum` → hash + history entry (one-way on user action).
-5. **Render** — `GroupedView` or `GraphView` renders the (status-filtered) list; `DetailPanel` renders the selected CIP.
+5. **Render** — `GroupedView`, `GraphView`, or `ForumView` renders in `.main`; `DetailPanel` or `ForumPostReader` renders in `.side`.
+
+**Forum snapshot (edge-function):**
+
+1. **Mount** — `ForumProvider` reads `localStorage['cip-explorer.forum.v1']` synchronously and seeds state.
+2. **Refresh** — fires `GET /api/forum-snapshot` in the background. Edge function scrapes both groups (5-12 in parallel), returns the index (no full bodies). Response cached at the edge (`s-maxage=21600, swr=86400`); client stores in `localStorage`.
+3. **Selection** — clicking a forum row sets `App.forumPostUrl`. The side pane swaps from `DetailPanel` to `ForumPostReader`. The reader fires `GET /api/forum-message?url=…` once per URL — cached at the edge for 24h, in the React component for the session.
+4. **Layering** — the reader stacks on top of the CIP detail. Closing the reader (`← cip-XXXX` chip) returns to the underlying CIP context. Forum view + open post on mobile uses the bottom sheet exclusively.
 
 ## Environment Variables
 
@@ -187,15 +214,16 @@ None. Public data, public APIs, no secrets.
 
 | Command | Purpose |
 |---|---|
-| `pnpm dev` | Vite dev server on `:5173` |
-| `pnpm build` | Production bundle into `dist/` |
-| `pnpm preview` | Serve `dist/` locally to verify the production build |
+| `pnpm dev` | Vite dev server (Vite picks a free port from `:5173+`). The `apiMiddleware` Vite plugin also serves `/api/*` by loading the edge handlers locally. |
+| `pnpm build` | Production bundle into `dist/` (Vercel deploys this; the edge functions in `api/` deploy alongside) |
+| `pnpm preview` | Serve `dist/` locally to verify the production build (no API routes — preview is static-only) |
 | `pnpm test` | Run the Vitest parser suite once |
 | `pnpm test:watch` | Watch mode |
-| `pnpm lint` | `biome check src` |
-| `pnpm lint:fix` | `biome check --write src` (safe + organize-imports) |
-| `pnpm format` | `biome format --write src` |
-| `pnpm typecheck` | `tsc --noEmit` against the whole project |
+| `pnpm lint` | `biome check src api vite-plugins vite.config.js` |
+| `pnpm lint:fix` | `biome check --write …` (safe + organize-imports) |
+| `pnpm format` | `biome format --write …` |
+| `pnpm typecheck` | `tsc --noEmit` against the whole project (src + api + vite-plugins) |
+| `pnpm extract:legacy` | Re-fetch legacy CIP PDFs, rewrite `src/data/legacy-bodies.json` |
 
 ## Caching
 

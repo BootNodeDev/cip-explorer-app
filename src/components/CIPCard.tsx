@@ -1,3 +1,4 @@
+import { useForum } from "../hooks/useForum";
 import { groupColor } from "../utils/colors";
 import type { Cip, CipRefs } from "../utils/types";
 import { StatusPill } from "./Pills";
@@ -32,12 +33,14 @@ interface CIPCardProps {
 }
 
 export function CIPCard({ cip, active, onClick }: CIPCardProps) {
+  const { mentionsIndex } = useForum();
   const color = groupColor(cip.group);
   const refCount =
     cip.refs.requires.length +
     cip.refs.replaces.length +
     cip.refs["replaced-by"].length;
   const refsTooltip = refCount > 0 ? describeRefs(cip.refs) : "";
+  const forumCount = mentionsIndex.get(cip.num) ?? 0;
   return (
     <button
       type="button"
@@ -70,6 +73,14 @@ export function CIPCard({ cip, active, onClick }: CIPCardProps) {
             title={`Listed in the official CIP index · ${cip.officialIndex.section}`}
           >
             📘 official
+          </span>
+        )}
+        {forumCount > 0 && (
+          <span
+            className="pill pill-forum"
+            title={`${forumCount} forum ${forumCount === 1 ? "post mentions" : "posts mention"} this CIP`}
+          >
+            💬 {forumCount}
           </span>
         )}
       </div>
