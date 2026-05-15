@@ -18,3 +18,9 @@ ReactDOM.createRoot(root).render(
     </Suspense>
   </React.StrictMode>,
 );
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {
+    // SW registration failed silently — app still works without it
+  });
+}
