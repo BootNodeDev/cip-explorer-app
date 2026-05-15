@@ -27,11 +27,17 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET, non-http(s), and API calls
+  // Skip non-GET, non-http(s), API calls, Vercel internal endpoints, and
+  // cross-origin requests. Cross-origin fetches from the SW are governed by
+  // the page's CSP connect-src; letting the browser handle them normally
+  // means style-src / font-src apply instead, which is what we want for
+  // the Google Fonts and unpkg stylesheets.
   if (
     request.method !== "GET" ||
     !url.protocol.startsWith("http") ||
-    url.pathname.startsWith("/api/")
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/_vercel/") ||
+    url.origin !== self.location.origin
   ) {
     return;
   }
