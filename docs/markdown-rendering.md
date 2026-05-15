@@ -17,7 +17,7 @@ Slicing the *source markdown* (not the rendered HTML) guarantees the excerpt can
 
 Maps short fence aliases (`ts`, `js`, `sh`, `daml`) to their highlight.js language ids, then runs `hljs.highlight()` with `ignoreIllegals: true`. If no fence language is given, falls back to `highlightAuto` against a curated whitelist (typescript, javascript, bash, json, yaml, rust, python, java, scala, haskell, protobuf, sql, xml, css). On any failure, falls through to plain HTML-escaped text.
 
-`highlight.js` is **lazy-loaded** via `import("highlight.js")` in a `useEffect` at panel mount. Until the chunk resolves, the renderer falls through to its escape-only branch — code blocks render as plain `<pre><code>` text, and the markdown re-renders with syntax colors once `setHljs(mod.default)` fires. That's why the memo's deps are `[cip, hljs]`: when the highlighter arrives, the second render produces the colored HTML.
+`highlight.js` is **lazy-loaded** in a `useEffect` at panel mount: `import("highlight.js/lib/core")` pulls the engine, then a `LANGUAGE_LOADERS` map of static `import("highlight.js/lib/languages/<lang>")` calls (one entry per whitelisted language) registers each language. Static `import()` per branch is required so Vite/Rollup can analyse the import graph and emit one content-hashed chunk per language — an earlier `@vite-ignore` + template-string version left bare specifiers in the bundle that browsers couldn't resolve. Until the core chunk resolves, the renderer falls through to its escape-only branch — code blocks render as plain `<pre><code>` text, and the markdown re-renders with syntax colors once `setHljs(core)` fires. That's why the memo's deps are `[cip, hljs]`: when the highlighter arrives, the second render produces the colored HTML.
 
 ### Why not Shiki?
 
@@ -88,6 +88,12 @@ The toolbar surfaces an **Open in new tab ↗** link pointing at the github.com 
 Calling `m.parse()` twice (full body + excerpt) is intentional. The alternative — render once and slice the resulting HTML — risks cutting inside a tag. `marked` is fast enough that the cost is invisible. Both calls share the same renderer registration via `m.use({ renderer: { ... } })` immediately above them.
 
 A subtle property: `m.use()` mutates the marked module-level singleton. Each `useMemo` re-run re-registers, so renderers stay coherent per-CIP. If two `DetailPanel` instances ever rendered concurrently (they don't today), the renderers would race; that's a known constraint of `marked`'s API.
+
+## Sanitization
+
+After `marked.parse()` produces the rendered HTML, the output is passed through `DOMPurify.sanitize()` (configured with `ADD_ATTR: ["target", "loading"]`) before being inserted into the DOM. This removes any XSS vectors while preserving the extra attributes set by our custom renderers. Coverage lives in `useMarkdownHtml.test.ts` — assertions confirm that `<script>`, `javascript:` URLs, and other XSS vectors are stripped, and that `target="_blank"` survives.
+
+The heading renderer in `markdownRenderers.ts` clamps depth to `>= 2`. Source `# Heading` becomes `<h2>` in the rendered output, never `<h1>` — that prevents collision with the chrome `<h1>` in `components/Topbar.tsx` and keeps the page heading hierarchy valid for Lighthouse / axe.
 
 ## Security note
 

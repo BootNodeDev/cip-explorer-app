@@ -123,7 +123,7 @@ function Relationships({ cip, byNum, onSelect }: RelationshipsProps) {
     <>
       {hasRels && (
         <div className="detail-section">
-          <h4>Relationships</h4>
+          <h3>Relationships</h3>
           <div className="rel-list">
             {refs.requires.map((n) => {
               const target = byNum.get(n);
@@ -194,9 +194,9 @@ function Relationships({ cip, byNum, onSelect }: RelationshipsProps) {
 
       {hasMentions && (
         <div className="detail-section">
-          <h4>
+          <h3>
             Mentions <span className="h4-meta-note">· detected from prose</span>
-          </h4>
+          </h3>
           <div className="rel-list">
             {mentionsOut.map((n) => {
               const target = byNum.get(n);

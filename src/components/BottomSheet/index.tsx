@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { type Snap, useBottomSheet } from "./useBottomSheet";
 
 interface BottomSheetProps {
@@ -25,6 +27,9 @@ export default function BottomSheet({
     onDismiss,
   });
 
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(sheetRef, open);
+
   return (
     <>
       {open && (
@@ -41,6 +46,7 @@ export default function BottomSheet({
         aria-modal="true"
         aria-label={ariaLabel}
         style={{ "--sheet-h": heightStyle } as CSSProperties}
+        ref={sheetRef}
       >
         {snap !== "auto" && (
           <button

@@ -1,13 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import * as v from "valibot";
 import type { Snap } from "./components/BottomSheet/useBottomSheet";
 import Footer from "./components/Footer";
-import { type GroupBy, GroupedView } from "./components/GroupedView";
+import type { GroupBy } from "./components/GroupedView";
 import MobileOverlays from "./components/MobileOverlays";
 import type { StatusFilter } from "./components/StatusFilterBar";
 import Topbar from "./components/Topbar";
 import DetailPanel from "./DetailPanel";
-import GraphView from "./GraphView";
+import { useDocumentMeta } from "./hooks/useDocumentMeta";
 import { useSideWidth } from "./hooks/useSideWidth";
 import { useTheme } from "./hooks/useTheme";
 import { useViewportBreakpoint } from "./hooks/useViewportBreakpoint";
@@ -19,6 +27,11 @@ import {
 } from "./utils/officialIndex";
 import { FetchResultSchema } from "./utils/schemas";
 import type { Cip, FetchError, FetchProgress } from "./utils/types";
+
+const GroupedView = lazy(() =>
+  import("./components/GroupedView").then((m) => ({ default: m.GroupedView })),
+);
+const GraphView = lazy(() => import("./GraphView"));
 
 const CACHE_KEY = "cip-explorer.cache.v5";
 
@@ -259,6 +272,13 @@ function App() {
   const selected =
     selectedNum != null ? (byNum.get(selectedNum) ?? null) : null;
 
+  const cipTitle = selected
+    ? `CIP-${String(selected.num).padStart(4, "0")}: ${selected.title} · CIP Explorer`
+    : null;
+  const cipDescription = selected ? selected.title.slice(0, 155) : null;
+
+  useDocumentMeta({ title: cipTitle, description: cipDescription });
+
   // Status filter HIDES; search DIMS (handled per-view, not here).
   const filtered = useMemo<Cip[]>(() => {
     if (!statusFilter.size) return cips;
@@ -393,6 +413,20 @@ function App() {
 
   return (
     <>
+      {/* biome-ignore lint/a11y/useValidAnchor: skip links are anchors by WCAG convention; the click handler exists only to bypass the app's hash router. */}
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(e) => {
+          // The hash router parses #main as an unknown view and resets
+          // selection/filter state. Focus #main directly without writing
+          // to location.hash.
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       <Topbar
         view={view}
         onChangeView={setView}
@@ -415,7 +449,7 @@ function App() {
         className={layoutClass}
         style={{ "--side-w": `${sideWidth}px` } as React.CSSProperties}
       >
-        <div className="main">
+        <main className="main" id="main" tabIndex={-1}>
           {fetchError && (
             <div style={{ padding: 16 }}>
               <div className="error-banner">
@@ -423,29 +457,37 @@ function App() {
               </div>
             </div>
           )}
-          {!fetchError && cips.length > 0 && view === "groups" && (
-            <GroupedView
-              cips={filtered}
-              allCips={cips}
-              groupBy={groupBy}
-              statusFilter={statusFilter}
-              setStatusFilter={setStatusFilter}
-              selectedId={selectedNum}
-              onSelect={onSelect}
-              searchQuery={searchQuery}
-            />
-          )}
-          {!fetchError && cips.length > 0 && view === "graph" && (
-            <GraphView
-              cips={filtered}
-              allCips={cips}
-              selectedId={selectedNum}
-              onSelect={onSelect}
-              statusFilter={statusFilter}
-              setStatusFilter={setStatusFilter}
-              searchQuery={searchQuery}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="loader">
+                <div className="loader-pulse" />
+              </div>
+            }
+          >
+            {!fetchError && cips.length > 0 && view === "groups" && (
+              <GroupedView
+                cips={filtered}
+                allCips={cips}
+                groupBy={groupBy}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                selectedId={selectedNum}
+                onSelect={onSelect}
+                searchQuery={searchQuery}
+              />
+            )}
+            {!fetchError && cips.length > 0 && view === "graph" && (
+              <GraphView
+                cips={filtered}
+                allCips={cips}
+                selectedId={selectedNum}
+                onSelect={onSelect}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+                searchQuery={searchQuery}
+              />
+            )}
+          </Suspense>
           {loading && (
             <div className="loader">
               <div className="loader-pulse" />
@@ -467,7 +509,7 @@ function App() {
               )}
             </div>
           )}
-        </div>
+        </main>
 
         {!isMobile && (
           <>

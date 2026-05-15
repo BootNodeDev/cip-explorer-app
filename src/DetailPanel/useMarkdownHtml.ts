@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { useMemo } from "react";
 import { REPO_RAW_BASE } from "../utils/config";
@@ -48,9 +49,13 @@ export function useMarkdownHtml(
 
     const body = cip.body || "";
     const excerptSource = sliceAtParagraph(body, EXCERPT_LIMIT);
+    const purifyConfig = { ADD_ATTR: ["target", "loading"] };
     return {
-      html: marked.parse(body) as string,
-      excerptHtml: marked.parse(excerptSource) as string,
+      html: DOMPurify.sanitize(marked.parse(body) as string, purifyConfig),
+      excerptHtml: DOMPurify.sanitize(
+        marked.parse(excerptSource) as string,
+        purifyConfig,
+      ),
     };
   }, [cip, hljs]);
 }

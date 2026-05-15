@@ -32,7 +32,6 @@
 .site-footer-attr a:focus-visible {
   color: var(--accent);
   border-bottom-color: var(--accent);
-  outline: none;
 }
 .site-footer-builtby {
   display: inline-flex;
@@ -46,7 +45,6 @@
 .site-footer-builtby:hover,
 .site-footer-builtby:focus-visible {
   color: var(--accent);
-  outline: none;
 }
 .site-footer-builtby svg {
   display: block;

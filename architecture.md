@@ -19,7 +19,7 @@ No server, no auth, no database. All state lives in React + `localStorage`.
 | Testing | Vitest 2 | Pure-function tests for the parser |
 | Linter | Biome 2 | 2-space indent + double quotes, lint + format |
 | Package manager | pnpm 11 | `packageManager` field enforces version |
-| Deploy target | Static host (Vercel default) | Hash-based deep links — no rewrites needed |
+| Deploy target | Static host (Vercel default) | Hash-based deep links — no rewrites needed; security headers configured in `vercel.json` |
 
 ## Project Structure
 
@@ -114,10 +114,22 @@ docs/
 ├── DEPLOY-NOTES.md       ← pre-deploy checklist (env vars, SEO, caching, etc.)
 ├── api/                  ← Vercel Functions; one default-export per file
 │   └── cip-index.ts      ← proxies + parses the docs.canton.network catalogue (no CORS upstream)
+├── public/               ← static assets served at the site root
+│   ├── favicon.svg       ← browser tab icon
+│   ├── og.webp           ← 1200×630 Open Graph / social card image
+│   ├── manifest.webmanifest ← PWA manifest
+│   ├── robots.txt        ← search engine crawling directives (%VITE_SITE_URL% substituted at build)
+│   ├── sitemap.xml       ← sitemap (%VITE_SITE_URL% substituted at build)
+│   ├── sw.js             ← service worker: network-first HTML, stale-while-revalidate hashed assets (production only)
+│   └── theme-bootstrap.js ← runs before React mount; applies persisted theme to <html data-theme>. External so script-src CSP can drop 'unsafe-inline'.
 ├── vite-plugins/
 │   └── api-middleware.ts ← dev-only: serves /api/* from the same handler files via Vite's middleware (Node Request/Response adapter)
+├── vercel.json           ← security HTTP headers (CSP, HSTS, X-Frame-Options, etc.)
 └── scripts/
-    └── extract-legacy-bodies.mjs ← one-shot Node script: fetch each stub CIP's PDF, run pdf-parse, write src/data/legacy-bodies.json. Re-run when the canton-foundation/cips PDFs change.
+    ├── extract-legacy-bodies.mjs ← one-shot Node script: fetch each stub CIP's PDF, run pdf-parse, write src/data/legacy-bodies.json. Re-run when the canton-foundation/cips PDFs change.
+    ├── check-site-url.mjs       ← runs before `vite build`; asserts VITE_SITE_URL is set and well-formed.
+    ├── generate-seo-files.mjs   ← runs after `vite build`; substitutes %VITE_SITE_URL% in dist/robots.txt and dist/sitemap.xml.
+    └── check-hljs-sri.mjs       ← `pnpm check:sri` — fetches the pinned highlight.js stylesheet and verifies the SHA-384 SRI hash in index.html matches.
 ```
 
 ## Key Abstractions
@@ -208,11 +220,12 @@ None. Public data, public APIs, no secrets.
 
 - CIP cards are real `<button>` elements with `aria-pressed` and a descriptive `aria-label`.
 - Keyboard: `/` focuses search, `Esc` clears the current selection.
-- Lightbox modals trap focus implicitly via `role="dialog"` + `aria-modal`; close via Esc, the × button, or backdrop click.
+- A `Skip to content` link is the first focusable element on the page; activating it focuses `#main` directly. The click is intercepted (`preventDefault`) because the app's hash router would otherwise parse `#main` as an unknown view and reset selection/filter state.
+- Lightbox modals and the mobile bottom sheet trap focus via `useFocusTrap` (`src/hooks/useFocusTrap.ts`): the hook cycles Tab/Shift+Tab inside the dialog, restores prior focus on close, and walks up from the dialog container to mark every body-level sibling outside the chain as `inert` — so topbar, footer, side panel, and any other landmark are unreachable to assistive tech and pointer focus while a dialog is open. Close via Esc, the × button, or backdrop click.
 - The graph SVG carries `role="img"` + `aria-label`. Graph nodes are non-interactive to assistive tech (the grouped list is the keyboard-accessible alternative).
 
 ## Known Trade-offs
 
 - **No virtualization** in the grouped list. ~100 CIPs is fine; if the corpus grows past a few thousand, expect render hitches and consider `react-window`.
 - **No server-side rendering**. First paint requires the JS bundle to download and parse, then the GitHub fetch. Cache makes the second visit instant.
-- **`highlight.js` is lazy-loaded.** The initial bundle is ~237 kB (gzip ~78 kB); the highlighter adds another ~940 kB chunk that streams in on demand when a CIP is opened. Trade-off: code blocks render as plain HTML-escaped text for the few hundred milliseconds it takes the chunk to arrive, then re-render with syntax colors. The one-shot flash is the price of the smaller initial download.
+- **`highlight.js` is lazy-loaded.** Core + the curated language whitelist totals ~150 kB pre-gzip (vs. the full ~940 kB distribution that registers ~190 languages), split into per-language chunks by Vite. Code blocks render as plain HTML-escaped text for the few hundred milliseconds it takes the chunks to arrive, then re-render with syntax colors. The one-shot flash is the price of the smaller initial download.

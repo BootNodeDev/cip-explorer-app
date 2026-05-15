@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 interface ImageLightboxProps {
   src: string | null | undefined;
@@ -10,6 +11,9 @@ interface ImageLightboxProps {
 // backdrop or press Esc to close. Click the image itself does nothing — that
 // keeps text selection / right-click-save working as expected.
 export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, !!src);
+
   useEffect(() => {
     if (!src) return;
     const onKey = (e: KeyboardEvent) => {
@@ -39,6 +43,7 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
       aria-modal="true"
       aria-label={alt || "Image preview"}
       onClick={handleBackdrop}
+      ref={dialogRef}
     >
       <button
         type="button"
@@ -49,7 +54,7 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
       >
         ×
       </button>
-      <img src={src} alt={alt || ""} />
+      <img src={src} alt={alt || "Image preview"} />
     </div>
   );
 }

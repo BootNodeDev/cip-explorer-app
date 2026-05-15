@@ -7,7 +7,7 @@ interface MetadataProps {
 function Metadata({ cip }: MetadataProps) {
   return (
     <div className="detail-section">
-      <h4>Metadata</h4>
+      <h3>Metadata</h3>
       <div className="kv">
         {cip.author && (
           <>

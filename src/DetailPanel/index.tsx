@@ -44,13 +44,49 @@ function DetailEmpty() {
 // highlight.js is lazy-loaded after first paint so the markdown body can
 // render with stable layout immediately; syntax colors apply when the
 // chunk arrives (typically a few hundred ms).
+//
+// Each language is registered with an explicit static `import()` so that
+// Vite/Rollup can analyse and bundle the language chunk. A previous
+// `@vite-ignore` template-string version left bare specifiers in the
+// production bundle, which browsers can't resolve.
+//
+// The full highlight.js distribution ships ~190 languages (≈940 kB
+// pre-gzip); the curated set below is ~150 kB. Keep this map in sync with
+// AUTO_DETECT_WHITELIST in markdownRenderers.ts.
+type LanguageModule = { default: Parameters<Hljs["registerLanguage"]>[1] };
+
+const LANGUAGE_LOADERS: Record<string, () => Promise<LanguageModule>> = {
+  typescript: () => import("highlight.js/lib/languages/typescript"),
+  javascript: () => import("highlight.js/lib/languages/javascript"),
+  bash: () => import("highlight.js/lib/languages/bash"),
+  json: () => import("highlight.js/lib/languages/json"),
+  yaml: () => import("highlight.js/lib/languages/yaml"),
+  rust: () => import("highlight.js/lib/languages/rust"),
+  python: () => import("highlight.js/lib/languages/python"),
+  java: () => import("highlight.js/lib/languages/java"),
+  scala: () => import("highlight.js/lib/languages/scala"),
+  haskell: () => import("highlight.js/lib/languages/haskell"),
+  protobuf: () => import("highlight.js/lib/languages/protobuf"),
+  sql: () => import("highlight.js/lib/languages/sql"),
+  xml: () => import("highlight.js/lib/languages/xml"),
+  css: () => import("highlight.js/lib/languages/css"),
+};
+
 function useLazyHljs(): Hljs | null {
   const [hljs, setHljs] = useState<Hljs | null>(null);
   useEffect(() => {
     let cancelled = false;
-    import("highlight.js").then((mod) => {
-      if (!cancelled) setHljs(mod.default);
-    });
+    (async () => {
+      const coreMod = await import("highlight.js/lib/core");
+      const core = coreMod.default;
+      await Promise.all(
+        Object.entries(LANGUAGE_LOADERS).map(async ([lang, load]) => {
+          const langMod = await load();
+          core.registerLanguage(lang, langMod.default);
+        }),
+      );
+      if (!cancelled) setHljs(core as unknown as Hljs);
+    })();
     return () => {
       cancelled = true;
     };
@@ -104,7 +140,7 @@ function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
             <Metadata cip={cip} />
             <Relationships cip={cip} byNum={byNum} onSelect={onSelect} />
             <div className="detail-section">
-              <h4>Excerpt</h4>
+              <h3>Excerpt</h3>
               <div
                 className="md"
                 // biome-ignore lint/security/noDangerouslySetInnerHtml: rendering CIP markdown — output is produced by marked with custom renderers we control end-to-end.

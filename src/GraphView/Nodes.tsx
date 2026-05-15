@@ -48,6 +48,7 @@ export function Nodes({
             key={n.id}
             role="button"
             aria-label={`Open ${n.cip.id}`}
+            tabIndex={0}
             transform={`translate(${n.x},${n.y})`}
             opacity={dim ? 0.25 : 1}
             style={{ cursor: "pointer" }}
@@ -56,6 +57,14 @@ export function Nodes({
             onPointerEnter={(e) => onPointerEnter(e, n)}
             onPointerMove={onPointerMove}
             onPointerLeave={onPointerLeave}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.currentTarget.dispatchEvent(
+                  new MouseEvent("click", { bubbles: true }),
+                );
+              }
+            }}
           >
             {/* Invisible 22px-radius hit ring so touch gets a 44px tap target
                 without enlarging the visible node. Sits underneath the visible
@@ -93,11 +102,19 @@ export function Nodes({
                 className="node-pin-badge"
                 role="button"
                 aria-label={`Unpin ${n.cip.id}`}
+                tabIndex={0}
                 transform={`translate(${n.r + 2},${-(n.r + 2)})`}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   onUnpinNode(n.id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onUnpinNode(n.id);
+                  }
                 }}
               >
                 <title>Unpin {n.cip.id}</title>
