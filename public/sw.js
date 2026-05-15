@@ -1,11 +1,20 @@
-const STATIC_CACHE = "cip-explorer-static-v1";
-const RUNTIME_CACHE = "cip-explorer-runtime-v1";
+// Cache version. Bump when SW logic changes or when stale runtime entries
+// from a previous deploy must be invalidated across all clients.
+const STATIC_CACHE = "cip-explorer-static-v2";
+const RUNTIME_CACHE = "cip-explorer-runtime-v2";
+
+// Compute the scope from registration so the SW works under any subpath
+// (vite.config.ts sets `base: "./"` for portability).
+function scopePath() {
+  return new URL(self.registration.scope).pathname;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) =>
-      cache.addAll(["/", "./manifest.webmanifest"])
-    )
+    caches.open(STATIC_CACHE).then((cache) => {
+      const scope = scopePath();
+      return cache.addAll([scope, `${scope}manifest.webmanifest`]);
+    }),
   );
   self.skipWaiting();
 });
@@ -16,12 +25,24 @@ self.addEventListener("activate", (event) => {
       Promise.all(
         keys
           .filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CACHE)
-          .map((k) => caches.delete(k))
-      )
-    )
+          .map((k) => caches.delete(k)),
+      ),
+    ),
   );
   self.clients.claim();
 });
+
+function refreshInBackground(request) {
+  fetch(request)
+    .then((res) => {
+      if (!res || !res.ok) return;
+      const clone = res.clone();
+      caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, clone));
+    })
+    .catch(() => {
+      /* offline — keep the cached copy */
+    });
+}
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -42,8 +63,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // network-first for HTML (index.html)
-  if (request.destination === "document" || url.pathname === "/") {
+  // network-first for HTML (index.html at the scope root).
+  if (request.destination === "document" || url.pathname === scopePath()) {
     event.respondWith(
       fetch(request)
         .then((res) => {
@@ -51,21 +72,25 @@ self.addEventListener("fetch", (event) => {
           caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, clone));
           return res;
         })
-        .catch(() => caches.match(request))
+        .catch(() => caches.match(request)),
     );
     return;
   }
 
-  // cache-first for hashed static assets (JS, CSS, fonts, images)
+  // stale-while-revalidate for hashed static assets (JS, CSS, fonts, images):
+  // serve the cached copy immediately and refresh in the background so users
+  // pick up newer chunks on the next navigation without waiting.
   event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ??
-        fetch(request).then((res) => {
-          const clone = res.clone();
-          caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, clone));
-          return res;
-        })
-    )
+    caches.match(request).then((cached) => {
+      if (cached) {
+        refreshInBackground(request);
+        return cached;
+      }
+      return fetch(request).then((res) => {
+        const clone = res.clone();
+        caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, clone));
+        return res;
+      });
+    }),
   );
 });
