@@ -164,7 +164,7 @@ languages, extend `AUTO_DETECT_WHITELIST` and the alias map in the same file.
 
 `vercel.json` contains security HTTP headers applied to all routes:
 
-- **Content-Security-Policy (CSP):** Restricts script, style, font, image, and frame sources to same-origin + trusted CDNs. `frame-src` allows `cdn.jsdelivr.net` (PDF lightbox) and `vercel.live` (Preview Toolbar). `script-src` has no `'unsafe-inline'`; the theme bootstrap is an external `theme-bootstrap.js`.
+- **Content-Security-Policy (CSP):** Restricts script, style, font, image, and frame sources to same-origin + trusted CDNs. `style-src` allows `unpkg.com` (highlight.js stylesheet, pinned via SRI in `index.html`). `frame-src` allows `cdn.jsdelivr.net` (PDF lightbox) and `vercel.live` (Preview Toolbar). `script-src` has no `'unsafe-inline'`; the theme bootstrap is an external `theme-bootstrap.js`.
 - **Strict-Transport-Security (HSTS):** Forces HTTPS for 1 year.
 - **X-Frame-Options:** Denies embedding in iframes (clickjacking protection).
 - Other headers: X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
@@ -173,7 +173,7 @@ languages, extend `AUTO_DETECT_WHITELIST` and the alias map in the same file.
 
 `public/sw.js` uses versioned cache keys (`STATIC_CACHE`/`RUNTIME_CACHE`). The fetch handler is **network-first** for HTML and **stale-while-revalidate** for hashed assets — users serving stale chunks pick up new versions on the next navigation without waiting on the network. Bump the version suffix when SW logic itself changes.
 
-`scripts/check-hljs-sri.mjs` (`pnpm check:sri`) recomputes the SHA-384 of the pinned highlight.js stylesheet and compares against the `integrity=` attribute in `index.html`. Run after a `pnpm up` that bumped highlight.js.
+`scripts/check-hljs-sri.mjs` (`pnpm check:sri`) recomputes the SHA-384 of the pinned highlight.js stylesheet (loaded from `unpkg.com/@highlightjs/cdn-assets`) and compares against the `integrity=` attribute in `index.html`. Run after a `pnpm up` that bumped highlight.js.
 
 ---
 
