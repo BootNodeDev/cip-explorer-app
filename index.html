@@ -190,20 +190,9 @@
       crossorigin="anonymous"
     />
     <!-- Theme bootstrap: applies the resolved theme before React mounts so
-         light-mode users don't see a dark flash. Mirrors useTheme.ts. -->
-    <script>
-      (function () {
-        try {
-          var raw = localStorage.getItem("cip-explorer.theme");
-          var pref = raw === "light" || raw === "dark" ? raw : "dark";
-          document.documentElement.setAttribute("data-theme", pref);
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", pref === "light" ? "#fafbfd" : "#0e1116");
-          var cs = document.querySelector('meta[name="color-scheme"]');
-          if (cs) cs.setAttribute("content", pref);
-        } catch (_e) { }
-      })();
-    </script>
+         light-mode users don't see a dark flash. Mirrors useTheme.ts.
+         External file so we can drop 'unsafe-inline' from script-src CSP. -->
+    <script src="./theme-bootstrap.js"></script>
   </head>
 
   <body>
