@@ -4,7 +4,7 @@ import { PdfLightbox } from "../components/PdfLightbox";
 import type { Cip } from "../utils/types";
 import Header from "./Header";
 import Metadata from "./Metadata";
-import { AUTO_DETECT_WHITELIST, type Hljs } from "./markdownRenderers";
+import type { Hljs } from "./markdownRenderers";
 import Relationships from "./Relationships";
 import { useDocumentClicks } from "./useDocumentClicks";
 import { useMarkdownHtml } from "./useMarkdownHtml";
@@ -45,10 +45,33 @@ function DetailEmpty() {
 // render with stable layout immediately; syntax colors apply when the
 // chunk arrives (typically a few hundred ms).
 //
-// We pull `highlight.js/lib/core` and register only the languages in
-// AUTO_DETECT_WHITELIST. The full distribution ships ~190 languages
-// (≈940 kB pre-gzip); the curated set is ~150 kB. Vite tree-shakes the
-// dynamic `lib/languages/${lang}` imports into separate small chunks.
+// Each language is registered with an explicit static `import()` so that
+// Vite/Rollup can analyse and bundle the language chunk. A previous
+// `@vite-ignore` template-string version left bare specifiers in the
+// production bundle, which browsers can't resolve.
+//
+// The full highlight.js distribution ships ~190 languages (≈940 kB
+// pre-gzip); the curated set below is ~150 kB. Keep this map in sync with
+// AUTO_DETECT_WHITELIST in markdownRenderers.ts.
+type LanguageModule = { default: Parameters<Hljs["registerLanguage"]>[1] };
+
+const LANGUAGE_LOADERS: Record<string, () => Promise<LanguageModule>> = {
+  typescript: () => import("highlight.js/lib/languages/typescript"),
+  javascript: () => import("highlight.js/lib/languages/javascript"),
+  bash: () => import("highlight.js/lib/languages/bash"),
+  json: () => import("highlight.js/lib/languages/json"),
+  yaml: () => import("highlight.js/lib/languages/yaml"),
+  rust: () => import("highlight.js/lib/languages/rust"),
+  python: () => import("highlight.js/lib/languages/python"),
+  java: () => import("highlight.js/lib/languages/java"),
+  scala: () => import("highlight.js/lib/languages/scala"),
+  haskell: () => import("highlight.js/lib/languages/haskell"),
+  protobuf: () => import("highlight.js/lib/languages/protobuf"),
+  sql: () => import("highlight.js/lib/languages/sql"),
+  xml: () => import("highlight.js/lib/languages/xml"),
+  css: () => import("highlight.js/lib/languages/css"),
+};
+
 function useLazyHljs(): Hljs | null {
   const [hljs, setHljs] = useState<Hljs | null>(null);
   useEffect(() => {
@@ -57,10 +80,8 @@ function useLazyHljs(): Hljs | null {
       const coreMod = await import("highlight.js/lib/core");
       const core = coreMod.default;
       await Promise.all(
-        AUTO_DETECT_WHITELIST.map(async (lang) => {
-          const langMod = await import(
-            /* @vite-ignore */ `highlight.js/lib/languages/${lang}`
-          );
+        Object.entries(LANGUAGE_LOADERS).map(async ([lang, load]) => {
+          const langMod = await load();
           core.registerLanguage(lang, langMod.default);
         }),
       );
