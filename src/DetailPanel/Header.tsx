@@ -55,7 +55,12 @@ function Header({ cip, tab, setTab, onClose }: HeaderProps) {
             ↗ {link.label}
           </a>
         ))}
-        <a className="open-gh" href={ghUrl} target="_blank" rel="noopener">
+        <a
+          className="open-gh"
+          href={ghUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           ↗ View on GitHub
         </a>
       </div>

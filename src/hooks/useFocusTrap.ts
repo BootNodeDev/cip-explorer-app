@@ -9,6 +9,23 @@ const FOCUSABLE_SELECTORS = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(", ");
 
+// Elements made inert while a modal is open. `aria-modal` alone does not
+// reliably hide background content from assistive tech in all browsers;
+// `inert` is the durable cross-browser guarantee. Each entry is the id of
+// a page-level region that must be unreachable when a dialog is open.
+const BACKGROUND_INERT_IDS = ["main"];
+
+let activeTraps = 0;
+
+function setBackgroundInert(value: boolean): void {
+  for (const id of BACKGROUND_INERT_IDS) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (value) el.setAttribute("inert", "");
+    else el.removeAttribute("inert");
+  }
+}
+
 export function useFocusTrap(
   containerRef: React.RefObject<HTMLElement | null>,
   active: boolean,
@@ -19,6 +36,9 @@ export function useFocusTrap(
     if (!active || !containerRef.current) return;
 
     previousFocusRef.current = document.activeElement as HTMLElement;
+
+    activeTraps += 1;
+    if (activeTraps === 1) setBackgroundInert(true);
 
     const focusables = Array.from(
       containerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTORS),
@@ -61,6 +81,8 @@ export function useFocusTrap(
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
+      activeTraps = Math.max(0, activeTraps - 1);
+      if (activeTraps === 0) setBackgroundInert(false);
       previousFocusRef.current?.focus();
       previousFocusRef.current = null;
     };

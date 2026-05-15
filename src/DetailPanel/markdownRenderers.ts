@@ -28,7 +28,7 @@ const LANG_ALIASES: Record<string, string> = {
   daml: "haskell", // Daml ≈ Haskell for syntax-highlighting purposes
 };
 
-const AUTO_DETECT_WHITELIST = [
+export const AUTO_DETECT_WHITELIST = [
   "typescript",
   "javascript",
   "bash",
@@ -43,7 +43,7 @@ const AUTO_DETECT_WHITELIST = [
   "sql",
   "xml",
   "css",
-];
+] as const;
 
 function escapeHtml(text: string): string {
   return text
@@ -81,7 +81,7 @@ function highlightCode(
     }
 
     if (!requestedLang) {
-      const auto = hljs.highlightAuto(code, AUTO_DETECT_WHITELIST);
+      const auto = hljs.highlightAuto(code, [...AUTO_DETECT_WHITELIST]);
       return { html: auto.value, language: auto.language || "" };
     }
   } catch (_error) {
@@ -214,8 +214,11 @@ export function makeHeadingRenderer() {
       depth?: number;
       tokens?: unknown;
     };
-    const depth =
+    const rawDepth =
       typeof token === "object" && headingToken.depth ? headingToken.depth : 1;
+    // Clamp to >=2 so CIP source `# Title` never produces an <h1> that
+    // collides with the chrome <h1> in components/Topbar.tsx.
+    const depth = Math.min(Math.max(rawDepth, 2), 6);
     const rawText =
       typeof token === "object" ? headingToken.text || "" : String(token);
 
