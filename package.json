@@ -21,7 +21,6 @@
     "check:sri": "node scripts/check-hljs-sri.mjs"
   },
   "dependencies": {
-    "@types/dompurify": "^3.2.0",
     "@vercel/analytics": "^2.0.1",
     "d3-force": "^3.0.0",
     "dompurify": "^3.4.3",
