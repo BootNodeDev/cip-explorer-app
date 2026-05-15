@@ -45,7 +45,7 @@ export function CIPCard({ cip, active, onClick }: CIPCardProps) {
       style={{ "--card-color": color } as React.CSSProperties}
       onClick={() => onClick(cip)}
       aria-pressed={active}
-      aria-label={`${cip.id} — ${cip.title}${cip.status ? ` (${cip.status})` : ""}`}
+      aria-label={`${cip.id}${cip.author ? ` · ${cip.author}` : ""} · ${cip.title}${cip.status ? ` (${cip.status})` : ""}`}
       data-cip-num={cip.num}
     >
       <div className="cip-num">

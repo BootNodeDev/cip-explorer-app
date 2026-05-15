@@ -1,7 +1,7 @@
 // Cache version. Bump when SW logic changes or when stale runtime entries
 // from a previous deploy must be invalidated across all clients.
-const STATIC_CACHE = "cip-explorer-static-v2";
-const RUNTIME_CACHE = "cip-explorer-runtime-v2";
+const STATIC_CACHE = "cip-explorer-static-v3";
+const RUNTIME_CACHE = "cip-explorer-runtime-v3";
 
 // Compute the scope from registration so the SW works under any subpath
 // (vite.config.ts sets `base: "./"` for portability).
@@ -13,7 +13,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) => {
       const scope = scopePath();
-      return cache.addAll([scope, `${scope}manifest.webmanifest`]);
+      return cache.addAll([scope]);
     }),
   );
   self.skipWaiting();

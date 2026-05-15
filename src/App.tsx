@@ -449,7 +449,7 @@ function App() {
         className={layoutClass}
         style={{ "--side-w": `${sideWidth}px` } as React.CSSProperties}
       >
-        <div className="main" id="main" tabIndex={-1}>
+        <main className="main" id="main" tabIndex={-1}>
           {fetchError && (
             <div style={{ padding: 16 }}>
               <div className="error-banner">
@@ -509,7 +509,7 @@ function App() {
               )}
             </div>
           )}
-        </div>
+        </main>
 
         {!isMobile && (
           <>
