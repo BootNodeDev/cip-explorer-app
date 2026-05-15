@@ -91,7 +91,9 @@ A subtle property: `m.use()` mutates the marked module-level singleton. Each `us
 
 ## Sanitization
 
-After `marked.parse()` produces the rendered HTML, the output is passed through `DOMPurify.sanitize()` (configured with `ADD_ATTR: ["target", "loading"]`) before being inserted into the DOM. This removes any XSS vectors while preserving the extra attributes set by our custom renderers.
+After `marked.parse()` produces the rendered HTML, the output is passed through `DOMPurify.sanitize()` (configured with `ADD_ATTR: ["target", "loading"]`) before being inserted into the DOM. This removes any XSS vectors while preserving the extra attributes set by our custom renderers. Coverage lives in `useMarkdownHtml.test.ts` — assertions confirm that `<script>`, `javascript:` URLs, and other XSS vectors are stripped, and that `target="_blank"` survives.
+
+The heading renderer in `markdownRenderers.ts` clamps depth to `>= 2`. Source `# Heading` becomes `<h2>` in the rendered output, never `<h1>` — that prevents collision with the chrome `<h1>` in `components/Topbar.tsx` and keeps the page heading hierarchy valid for Lighthouse / axe.
 
 ## Security note
 

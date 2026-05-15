@@ -15,7 +15,7 @@ env UI.
 
 | Variable               | Default                  | Effect                                                              |
 |------------------------|--------------------------|---------------------------------------------------------------------|
-| `VITE_SITE_URL`        | *(empty)*                | Origin for canonical / og:url / og:image / twitter:image            |
+| `VITE_SITE_URL`        | **required**             | Origin for canonical / og:url / og:image / twitter:image / robots / sitemap. Build fails if unset (see §2). |
 | `VITE_DATA_REPO`       | `canton-foundation/cips` | GitHub `org/repo` the fetcher reads CIP markdown from               |
 | `VITE_TWITTER_HANDLE`  | `bootnodedev`            | Reserved — currently hardcoded in `index.html`, see §2              |
 
@@ -29,8 +29,13 @@ of them; runtime overrides are not supported.
 The canonical / `og:url` and `og:image` / `twitter:image` blocks ship
 uncommented and reference `%VITE_SITE_URL%`. Vite substitutes the env var
 into the built HTML at `pnpm build` time, so `VITE_SITE_URL` **must** be
-set in every deploy environment — otherwise the resulting tags will contain
-literal `%VITE_SITE_URL%/` strings and crawlers will reject them.
+set in every deploy environment.
+
+`pnpm build` runs `scripts/check-site-url.mjs` first and exits non-zero when
+the var is unset, malformed, or has a trailing slash — deploys can't ship
+broken meta tags. The same value is substituted into `dist/robots.txt` and
+`dist/sitemap.xml` by `scripts/generate-seo-files.mjs` (run as the
+post-`vite build` step in the `build` script).
 
 `twitter:card` ships as `summary_large_image` to render the `og.webp` card
 in X/Twitter unfurls. The `twitter:site` / `twitter:creator` tags are
@@ -45,9 +50,10 @@ for a different attribution.
 |-----------------------|----------|-----------------------------------------------------------------------|
 | `public/og.webp`      | shipped  | 1200×630 WebP, used by Open Graph and Twitter card                    |
 | `public/favicon.svg`  | shipped  | Browser tab icon. Rasterized into `favicon.ico`, `apple-touch-icon.png`, and 192/512 manifest icons (both `any` and `maskable` purposes). Wired in `index.html` alongside `public/manifest.webmanifest`. |
-| `public/robots.txt`   | shipped  | Search engine crawling directives                                      |
-| `public/sitemap.xml`  | shipped  | Sitemap for https://cip.bootnode.dev/ (update the domain if deploying elsewhere) |
-| `public/sw.js`        | shipped  | Cache-first service worker (registered only in production)             |
+| `public/robots.txt`   | shipped  | Search engine crawling directives. `%VITE_SITE_URL%` is substituted at build. |
+| `public/sitemap.xml`  | shipped  | Sitemap. `%VITE_SITE_URL%` is substituted at build, so any deploy origin works. |
+| `public/sw.js`        | shipped  | Service worker (network-first HTML, stale-while-revalidate hashed assets; registered only in production) |
+| `public/theme-bootstrap.js` | shipped  | Pre-mount theme application; external so script-src CSP can drop 'unsafe-inline' |
 
 None of these block deploy; they affect search-engine and social-platform presentation.
 
@@ -146,15 +152,11 @@ imperative filter.
 
 ## 8 · Bundle size
 
-The current production build emits one chunk over 500 kB (highlight.js
-bundles every language). Vite logs a warning at build time. Options:
-
-- **Accept it.** The chunk is lazy-loaded by `DetailPanel` *after* the first
-  paint, so first-contentful-paint isn't affected.
-- **Trim languages.** Replace the `import('highlight.js')` with
-  `import('highlight.js/lib/core')` plus only the languages CIPs use.
-- **Raise the warning bar.** Add `build.chunkSizeWarningLimit: 1000` to
-  `vite.config.js` to silence the noise.
+highlight.js is loaded via `import('highlight.js/lib/core')` and only the
+languages in `AUTO_DETECT_WHITELIST` (`markdownRenderers.ts`) are registered.
+This keeps the lazy-loaded highlighter chunk small (~20 kB core + per-language
+chunks) instead of pulling in the ~940 kB full distribution. If you need more
+languages, extend `AUTO_DETECT_WHITELIST` and the alias map in the same file.
 
 ---
 
@@ -162,14 +164,16 @@ bundles every language). Vite logs a warning at build time. Options:
 
 `vercel.json` contains security HTTP headers applied to all routes:
 
-- **Content-Security-Policy (CSP):** Restricts script, style, font, and image sources to same-origin + trusted CDNs (jsdelivr for highlight.js chunk).
+- **Content-Security-Policy (CSP):** Restricts script, style, font, image, and frame sources to same-origin + trusted CDNs. `frame-src` allows `cdn.jsdelivr.net` (PDF lightbox) and `vercel.live` (Preview Toolbar). `script-src` has no `'unsafe-inline'`; the theme bootstrap is an external `theme-bootstrap.js`.
 - **Strict-Transport-Security (HSTS):** Forces HTTPS for 1 year.
 - **X-Frame-Options:** Denies embedding in iframes (clickjacking protection).
 - Other headers: X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
 
-`public/sitemap.xml` has the canonical URL `https://cip.bootnode.dev/` hardcoded. If deploying to a different domain, update the `<loc>` entry.
+`public/robots.txt` and `public/sitemap.xml` use `%VITE_SITE_URL%` placeholders. `scripts/generate-seo-files.mjs` substitutes them after `vite build`, so any deploy origin works without manual edits.
 
-`public/sw.js` caches static assets with a versioned key (`STATIC_CACHE`). Bump the cache version if you need to invalidate stale assets for all users.
+`public/sw.js` uses versioned cache keys (`STATIC_CACHE`/`RUNTIME_CACHE`). The fetch handler is **network-first** for HTML and **stale-while-revalidate** for hashed assets — users serving stale chunks pick up new versions on the next navigation without waiting on the network. Bump the version suffix when SW logic itself changes.
+
+`scripts/check-hljs-sri.mjs` (`pnpm check:sri`) recomputes the SHA-384 of the pinned highlight.js stylesheet and compares against the `integrity=` attribute in `index.html`. Run after a `pnpm up` that bumped highlight.js.
 
 ---
 

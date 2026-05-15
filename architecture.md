@@ -118,14 +118,18 @@ docs/
 │   ├── favicon.svg       ← browser tab icon
 │   ├── og.webp           ← 1200×630 Open Graph / social card image
 │   ├── manifest.webmanifest ← PWA manifest
-│   ├── robots.txt        ← search engine crawling directives
-│   ├── sitemap.xml       ← sitemap for https://cip.bootnode.dev/
-│   └── sw.js             ← cache-first service worker (registered only in production)
+│   ├── robots.txt        ← search engine crawling directives (%VITE_SITE_URL% substituted at build)
+│   ├── sitemap.xml       ← sitemap (%VITE_SITE_URL% substituted at build)
+│   ├── sw.js             ← service worker: network-first HTML, stale-while-revalidate hashed assets (production only)
+│   └── theme-bootstrap.js ← runs before React mount; applies persisted theme to <html data-theme>. External so script-src CSP can drop 'unsafe-inline'.
 ├── vite-plugins/
 │   └── api-middleware.ts ← dev-only: serves /api/* from the same handler files via Vite's middleware (Node Request/Response adapter)
 ├── vercel.json           ← security HTTP headers (CSP, HSTS, X-Frame-Options, etc.)
 └── scripts/
-    └── extract-legacy-bodies.mjs ← one-shot Node script: fetch each stub CIP's PDF, run pdf-parse, write src/data/legacy-bodies.json. Re-run when the canton-foundation/cips PDFs change.
+    ├── extract-legacy-bodies.mjs ← one-shot Node script: fetch each stub CIP's PDF, run pdf-parse, write src/data/legacy-bodies.json. Re-run when the canton-foundation/cips PDFs change.
+    ├── check-site-url.mjs       ← runs before `vite build`; asserts VITE_SITE_URL is set and well-formed.
+    ├── generate-seo-files.mjs   ← runs after `vite build`; substitutes %VITE_SITE_URL% in dist/robots.txt and dist/sitemap.xml.
+    └── check-hljs-sri.mjs       ← `pnpm check:sri` — fetches the pinned highlight.js stylesheet and verifies the SHA-384 SRI hash in index.html matches.
 ```
 
 ## Key Abstractions
