@@ -49,7 +49,7 @@ export function ImageLightbox({ src, alt, onClose }: ImageLightboxProps) {
       >
         ×
       </button>
-      <img src={src} alt={alt || ""} />
+      <img src={src} alt={alt || "Image preview"} />
     </div>
   );
 }
