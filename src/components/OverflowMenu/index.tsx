@@ -3,7 +3,7 @@ import { DATA_REPO, REPO_HTML_URL } from "../../utils/config";
 import BottomSheet from "../BottomSheet";
 import ThemeToggle from "../ThemeToggle";
 
-const BN_HREF = "https://www.bootnode.dev/";
+const BN_HREF = "https://bootnode.dev/";
 const CANTON_HREF = "https://canton.foundation/";
 
 interface OverflowMenuProps {
