@@ -265,7 +265,7 @@ function GraphView({
             aria-label="Filters"
             title="Filters"
           >
-            ◧ Filters
+            Filters
           </button>
           <button
             type="button"
@@ -274,7 +274,7 @@ function GraphView({
             aria-label="Legend"
             title="Legend"
           >
-            ☱ Legend
+            Legend
           </button>
         </div>
       )}
@@ -401,6 +401,7 @@ function GraphView({
                 allCips={allCips}
                 statusFilter={statusFilter}
                 setStatusFilter={setStatusFilter}
+                variant="inline"
               />
             )}
           </div>

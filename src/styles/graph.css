@@ -30,17 +30,22 @@
   backdrop-filter: blur(8px);
 }
 
-/* Status filter bar floating at the top of the graph view. Mirrors the
-     legend's translucent panel so they read as a matched pair. */
+/* Status filter bar — toolbar host for count + Filter dropdown + clear.
+   `position: relative` anchors the desktop popover under the trigger. */
 .status-filter-bar {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 12px;
+}
+.status-filter-bar.inline {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 .status-filter-count {
   color: var(--fg-mute);
-  font-size: 12px;
+  font-size: 13px;
   font-family: "JetBrains Mono", monospace;
 }
 .graph-filter-bar {
@@ -53,10 +58,6 @@
   border-radius: var(--radius);
   padding: 8px 12px;
   z-index: 5;
-  max-width: calc(100% - 32px - 100px); /* keep clear of left toolbar */
-}
-.graph-filter-bar .stats {
-  margin-left: 0;
 }
 
 .graph-legend {
@@ -229,10 +230,10 @@
   appearance: none;
   background: transparent;
   border: 0;
-  padding: 1px 8px;
+  padding: 2px 10px;
   color: var(--fg-mute);
   font: inherit;
-  font-size: 9px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   cursor: pointer;
@@ -331,11 +332,7 @@
   font-size: 13px;
 }
 .bs-content .graph-tool-sheet .status-filter-bar {
-  flex-wrap: wrap;
   gap: 10px;
-}
-.bs-content .graph-tool-sheet .status-chips {
-  flex-wrap: wrap;
 }
 .bs-content .graph-tool-sheet .legend-row,
 .bs-content .graph-tool-sheet .legend-row-wrap .legend-btn {

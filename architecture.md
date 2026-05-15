@@ -175,7 +175,7 @@ Same rule in JS (`useViewportBreakpoint`) and CSS (`@media (max-width: 640px), (
 
 1. **Mount** — `App.jsx` reads `localStorage['cip-explorer.cache.v5']`. If present, hydrate `cips` and skip the network. Otherwise, call `refresh()`.
 2. **Refresh** — `fetchAllCIPs()` lists repo directories matching `cip-NNNN`, fetches each `.md` in chunks of 8, parses via `parseCIPMarkdown`, returns sorted by num. Result is cached.
-3. **Filter** — `App.filtered` applies the active status-chip filter. Search is *not* a filter — it's surfaced as a "Search results" pseudo-group at the top of the grouped view, and it dims non-matching nodes in the graph.
+3. **Filter** — `App.filtered` applies the active status filter, driven by the `StatusFilterBar` dropdown (count + Filter popover/bottom-sheet + clear-filters button). Search is *not* a filter — it's surfaced as a "Search results" pseudo-group at the top of the grouped view, and it dims non-matching nodes in the graph.
 4. **Selection** — hash → `selectedNum` (one-way on mount/back-forward); `selectedNum` → hash + history entry (one-way on user action).
 5. **Render** — `GroupedView` or `GraphView` renders the (status-filtered) list; `DetailPanel` renders the selected CIP.
 

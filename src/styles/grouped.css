@@ -13,6 +13,14 @@
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
+.group-controls-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.group-controls .legend-toggle,
+.group-controls .group-expand-all-pair {
+  flex: none;
+}
 /* Mobile-only chevron replacing the dual expand/collapse-all buttons.
    Hidden by default; shown via the ≤640 media query at the end of this file. */
 .group-expand-toggle {
@@ -29,7 +37,6 @@
 .stats {
   display: flex;
   gap: 20px;
-  margin-left: auto;
   color: var(--fg-mute);
   font-family: "JetBrains Mono", monospace;
   font-size: 12px;
@@ -39,63 +46,138 @@
   font-weight: 600;
 }
 
-.status-chips {
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.status-chip {
+/* Filter dropdown */
+.status-filter-trigger {
   appearance: none;
   background: transparent;
   border: 1px solid var(--line-1);
   border-radius: 999px;
   padding: 4px 10px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--fg-mute);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   transition: all 120ms ease;
   white-space: nowrap;
   letter-spacing: 0.01em;
 }
-.status-chip b {
+.status-filter-trigger b {
   color: var(--fg);
   font-weight: 600;
-  margin-right: 2px;
 }
-.status-chip:hover {
+.status-filter-trigger:hover {
   border-color: var(--line-3);
   color: var(--fg);
   background: var(--bg-1);
 }
-.status-chip.active {
-  background: var(--fg);
+.status-filter-trigger[aria-expanded="true"] {
   border-color: var(--fg);
-  color: var(--bg-0);
 }
-.status-chip.active b {
-  color: var(--bg-0);
+.status-filter-chevron {
+  display: inline-block;
 }
-.status-chip.dim {
-  opacity: 0.45;
+
+.status-filter-clear {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg-mute);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  letter-spacing: 0.01em;
 }
-.status-chip.dim:hover {
-  opacity: 1;
+.status-filter-clear:hover {
+  color: var(--fg);
 }
-.status-chip.clear {
-  color: var(--accent, var(--fg-mute));
-  border-style: dashed;
+.status-filter-clear:disabled {
+  color: var(--fg-dim);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+.status-filter-clear:disabled:hover {
+  color: var(--fg-dim);
+}
+
+.status-filter-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  min-width: 200px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--bg-0) 60%, transparent);
+  padding: 6px;
+}
+.status-filter-panel.sheet {
+  position: static;
+  max-height: none;
+  box-shadow: none;
+  border: none;
+  background: transparent;
+  padding: 4px 4px 12px;
+}
+.status-filter-panel-heading {
+  margin: 4px 8px 8px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 10px;
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease;
+  letter-spacing: 0.08em;
+  color: var(--fg-mute);
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 600;
 }
-.status-chip.is-hidden {
-  visibility: hidden;
-  opacity: 0;
-  transform: scale(0.92);
-  pointer-events: none;
+
+.status-filter-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.status-filter-option label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: var(--fg-mute);
+  cursor: pointer;
+  border-radius: calc(var(--radius) - 4px);
+  transition: background 120ms ease;
+  font-family: "JetBrains Mono", monospace;
+}
+.status-filter-option label:hover {
+  background: var(--bg-2, var(--bg-0));
+  color: var(--fg);
+}
+.status-filter-option input[type="checkbox"] {
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--fg);
+}
+.status-filter-option-label {
+  flex: 1 1 auto;
+  text-align: left;
+  letter-spacing: 0.01em;
+}
+.status-filter-option-count {
+  flex: none;
+  min-width: 28px;
+  text-align: right;
+}
+.status-filter-option-count b {
+  color: var(--fg);
+  font-weight: 600;
 }
 
 .group-section {
@@ -344,8 +426,8 @@
   }
 }
 
-/* Mobile: chips scroll inside .group-controls-scroll; chevron is a sibling so
-   it stays visible at the right edge regardless of scroll offset. */
+/* Mobile: chevron replaces the dual expand/collapse-all buttons. Status
+   filter wraps so the count sits on its own row above the trigger. */
 @media (max-width: 640px), (max-height: 500px) {
   .group-scroll {
     padding: 12px 12px 40px 12px;
@@ -353,36 +435,20 @@
     scroll-padding-bottom: 60svh;
   }
   .group-controls {
-    flex-wrap: nowrap;
-    overflow: visible;
     gap: 8px;
     padding-bottom: 10px;
     margin-bottom: 14px;
   }
-  .group-controls-scroll {
-    flex: 1 1 0;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .group-controls-scroll::-webkit-scrollbar {
-    display: none;
-  }
   .group-controls-scroll .status-filter-bar {
-    flex-wrap: nowrap;
-    gap: 8px;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    column-gap: 10px;
   }
-  .group-controls-scroll .status-chips {
-    flex-wrap: nowrap;
+  .group-controls-scroll .status-filter-bar .status-filter-count {
+    flex-basis: 100%;
   }
-  .group-controls-scroll .status-chip {
-    flex: none;
+  .status-filter-trigger {
     padding: 4px 8px;
-    font-size: 10.5px;
-  }
-  .group-controls-scroll .status-filter-count {
-    flex: none;
-    font-size: 11px;
   }
   .group-controls > .group-expand-toggle {
     flex: none;
