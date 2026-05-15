@@ -234,8 +234,10 @@
   }
 }
 
-/* Mobile: two rows. Row 1 = brand + view-toggle + ⋯. Row 2 = search + chips. */
-@media (max-width: 640px), (max-height: 500px) {
+/* Mobile + tablet portrait (≤900px): two rows. Row 1 = brand + view-toggle
+   + ⋯. Row 2 = search + compact group toggle. Threshold matches the JS
+   useViewportBreakpoint TABLET_MAX so iPad portrait gets the same layout. */
+@media (max-width: 900px), (max-height: 500px) {
   .topbar-row {
     gap: 8px;
     padding: 0 12px;

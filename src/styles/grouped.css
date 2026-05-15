@@ -426,9 +426,10 @@
   }
 }
 
-/* Mobile: chevron replaces the dual expand/collapse-all buttons. Status
-   filter wraps so the count sits on its own row above the trigger. */
-@media (max-width: 640px), (max-height: 500px) {
+/* Mobile + tablet portrait (≤900px, matching useViewportBreakpoint's
+   sheetsEnabled threshold). Chevron replaces the dual expand/collapse-all
+   buttons; status filter wraps so count sits on its own row. */
+@media (max-width: 900px), (max-height: 500px) {
   .group-scroll {
     padding: 12px 12px 40px 12px;
     /* scrollIntoView() lands the card above the half-snap sheet. */

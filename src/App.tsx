@@ -234,7 +234,10 @@ function App() {
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const breakpoint = useViewportBreakpoint();
-  const isMobile = breakpoint === "mobile";
+  // Treat tablet (e.g. iPad portrait) the same as mobile: single-pane layout,
+  // detail panel in a bottom sheet, compact two-row topbar. Matches the JS
+  // sheetsEnabled threshold used elsewhere.
+  const isMobile = breakpoint !== "desktop";
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [sheetSnap, setSheetSnap] = useState<Snap>("half");
   const { preference: themePreference, toggle: toggleTheme } = useTheme();

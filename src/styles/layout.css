@@ -75,21 +75,10 @@ body.is-resizing-side * {
   min-width: 0;
 }
 
-/* Tablet: fixed 60/40, no resize handle */
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr 6px 40%;
-  }
-  .side-resizer {
-    pointer-events: none;
-  }
-  .side-resizer::after {
-    display: none;
-  }
-}
-
-/* Mobile (portrait OR short-height landscape): single column. */
-@media (max-width: 640px), (max-height: 500px) {
+/* Below desktop (≤900px, matching useViewportBreakpoint TABLET_MAX): single
+   column. Detail panel is hidden here and the JS renders it inside a
+   BottomSheet (see MobileOverlays). */
+@media (max-width: 900px), (max-height: 500px) {
   .layout:not(.layout-mobile-graph-split) {
     grid-template-columns: 1fr;
     height: calc(100svh - 88px);

@@ -145,17 +145,18 @@ There is no path-based routing. Hash routing is deliberate so the build emits re
 
 ## Responsive
 
-The layout switches between three modes based on the viewport:
+The layout switches between two presentation modes based on the viewport:
 
 | Mode | Match rule | Layout |
 |---|---|---|
-| **mobile** | `max-width: 640px` **or** `max-height: 500px` | Single column; detail panel in a draggable bottom sheet (grouped view) or stacked/split-pane (graph view + selected). Topbar in two rows. Footer hidden. |
-| **tablet** | `max-width: 900px` (and not mobile) | Side-by-side fixed 60/40. Side-resizer disabled; `--side-w` ignored. |
-| **desktop** | otherwise | Current desktop layout with resizable side panel (`useSideWidth`). |
+| **mobile/tablet** (`isMobile` in `App.tsx`) | `max-width: 900px` **or** `max-height: 500px` (i.e. `breakpoint !== "desktop"`) | Single column; detail panel in a draggable bottom sheet (grouped view) or stacked/split-pane (graph view + selected). Topbar in two rows. Footer hidden. iPad portrait (768×1024) lives here. |
+| **desktop** | otherwise | Resizable side panel (`useSideWidth`) with `1fr 6px var(--side-w)` grid. |
 
-The height check on the mobile rule covers landscape phones whose width exceeds 900 (iPhone 15 Pro Max: 932×430, Pixel 8 Pro: 915×412) — width alone would mis-classify them as "tablet".
+`useViewportBreakpoint` still returns three labels (`mobile` / `tablet` / `desktop`) — the distinction between `mobile` and `tablet` is preserved at the hook level for any consumer that cares about a finer split, but the app-level `isMobile` collapses both into a single "non-desktop" presentation.
 
-Same rule in JS (`useViewportBreakpoint`) and CSS (`@media (max-width: 640px), (max-height: 500px)`) — when one changes the other must too.
+The height check covers landscape phones whose width exceeds 900 (iPhone 15 Pro Max: 932×430, Pixel 8 Pro: 915×412) — width alone would mis-classify them as desktop.
+
+Same rule in JS (`isMobile = breakpoint !== "desktop"`) and CSS (`@media (max-width: 900px), (max-height: 500px)`) — when one changes the other must too.
 
 **Mobile-specific units.**
 
