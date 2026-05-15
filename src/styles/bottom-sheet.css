@@ -88,7 +88,7 @@
   flex-direction: column;
   gap: 16px;
 }
-.overflow-menu h4 {
+.overflow-menu h3 {
   margin: 0;
   font-size: 11px;
   letter-spacing: 0.06em;

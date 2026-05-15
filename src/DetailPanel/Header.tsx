@@ -34,7 +34,7 @@ function Header({ cip, tab, setTab, onClose }: HeaderProps) {
           )}
         </span>
       </div>
-      <div className="detail-title">{cip.title}</div>
+      <h2 className="detail-title">{cip.title}</h2>
       <div className="detail-meta">
         {cip.type && cip.type !== cip.group && (
           <span className="pill">{cip.type}</span>

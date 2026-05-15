@@ -104,7 +104,7 @@ function DetailPanel({ cip, byNum, onSelect, onClose }: DetailPanelProps) {
             <Metadata cip={cip} />
             <Relationships cip={cip} byNum={byNum} onSelect={onSelect} />
             <div className="detail-section">
-              <h4>Excerpt</h4>
+              <h3>Excerpt</h3>
               <div
                 className="md"
                 // biome-ignore lint/security/noDangerouslySetInnerHtml: rendering CIP markdown — output is produced by marked with custom renderers we control end-to-end.

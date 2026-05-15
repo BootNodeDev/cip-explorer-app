@@ -69,6 +69,8 @@
   position: relative;
 }
 .brand-name {
+  font-size: inherit;
+  margin: 0;
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;

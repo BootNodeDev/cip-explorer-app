@@ -35,7 +35,7 @@ export default function OverflowMenu({
     >
       <div className="overflow-menu">
         <section className="overflow-menu-section">
-          <h4>Data</h4>
+          <h3>Data</h3>
           <div className="overflow-menu-row">
             <span>
               {fetchedAtLabel ? `Updated ${fetchedAtLabel}` : "Not loaded yet"}
@@ -53,7 +53,7 @@ export default function OverflowMenu({
           </div>
         </section>
         <section className="overflow-menu-section">
-          <h4>Appearance</h4>
+          <h3>Appearance</h3>
           <div className="overflow-menu-row">
             <span>Theme</span>
             <ThemeToggle
@@ -64,7 +64,7 @@ export default function OverflowMenu({
           </div>
         </section>
         <section className="overflow-menu-section">
-          <h4>About</h4>
+          <h3>About</h3>
           <div className="overflow-menu-row">
             <span>Data source</span>
             <a href={CANTON_HREF} target="_blank" rel="noopener noreferrer">

@@ -28,9 +28,9 @@ function Brand() {
   return (
     <div className="brand">
       <div className="brand-mark" />
-      <div className="brand-name">
+      <h1 className="brand-name">
         CIP Explorer<span className="sub">{DATA_REPO}</span>
-      </div>
+      </h1>
     </div>
   );
 }

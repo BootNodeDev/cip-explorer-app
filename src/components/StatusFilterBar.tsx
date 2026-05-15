@@ -255,7 +255,7 @@ function ToolbarVariant({
             role="listbox"
             aria-multiselectable="true"
           >
-            <h4 className="status-filter-panel-heading">Filter by status</h4>
+            <h3 className="status-filter-panel-heading">Filter by status</h3>
             <StatusFilterList
               chips={chips}
               statusFilter={statusFilter}
