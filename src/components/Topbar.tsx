@@ -49,14 +49,14 @@ function ViewToggle({
         className={view === "groups" ? "active" : ""}
         onClick={() => onChange("groups")}
       >
-        ⬚ Grouped
+        Grouped
       </button>
       <button
         type="button"
         className={view === "graph" ? "active" : ""}
         onClick={() => onChange("graph")}
       >
-        ◌ Graph
+        Graph
       </button>
     </div>
   );
