@@ -3,12 +3,17 @@
 // after vite build. Vite only substitutes %VARS% in index.html, so we
 // process other public assets ourselves.
 //
+// Resolves the value through Vite's `loadEnv` so that values defined in
+// `.env`, `.env.local`, or `.env.production` (the workflow documented in
+// `.env.example`) are picked up — `process.env` alone would miss them.
 // Assumes VITE_SITE_URL is already validated by check-site-url.mjs.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { loadEnv } from "vite";
 
-const siteUrl = process.env.VITE_SITE_URL;
+const env = loadEnv("production", process.cwd(), "");
+const siteUrl = env.VITE_SITE_URL ?? process.env.VITE_SITE_URL;
 if (!siteUrl) {
   console.error(
     "[generate-seo-files] VITE_SITE_URL is required. Run check-site-url first.",

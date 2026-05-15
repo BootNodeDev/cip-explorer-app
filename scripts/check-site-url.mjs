@@ -2,8 +2,15 @@
 // Asserts VITE_SITE_URL is set and looks like an absolute URL with no
 // trailing slash. Run before `vite build` so deploys can't ship broken
 // canonical/OG meta tags or unsubstituted %VITE_SITE_URL% placeholders.
+//
+// Resolves the value through Vite's `loadEnv` so that values defined in
+// `.env`, `.env.local`, or `.env.production` (the workflow documented in
+// `.env.example`) are picked up — `process.env` alone would miss them.
 
-const value = process.env.VITE_SITE_URL;
+import { loadEnv } from "vite";
+
+const env = loadEnv("production", process.cwd(), "");
+const value = env.VITE_SITE_URL ?? process.env.VITE_SITE_URL;
 
 if (!value) {
   console.error(
