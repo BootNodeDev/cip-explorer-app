@@ -15,6 +15,7 @@ import MobileOverlays from "./components/MobileOverlays";
 import type { StatusFilter } from "./components/StatusFilterBar";
 import Topbar from "./components/Topbar";
 import DetailPanel from "./DetailPanel";
+import { useDocumentMeta } from "./hooks/useDocumentMeta";
 import { useSideWidth } from "./hooks/useSideWidth";
 import { useTheme } from "./hooks/useTheme";
 import { useViewportBreakpoint } from "./hooks/useViewportBreakpoint";
@@ -270,6 +271,13 @@ function App() {
   );
   const selected =
     selectedNum != null ? (byNum.get(selectedNum) ?? null) : null;
+
+  const cipTitle = selected
+    ? `CIP-${String(selected.num).padStart(4, "0")}: ${selected.title} · CIP Explorer`
+    : null;
+  const cipDescription = selected ? selected.title.slice(0, 155) : null;
+
+  useDocumentMeta({ title: cipTitle, description: cipDescription });
 
   // Status filter HIDES; search DIMS (handled per-view, not here).
   const filtered = useMemo<Cip[]>(() => {
