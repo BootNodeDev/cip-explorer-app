@@ -12,7 +12,6 @@ export default defineConfig({
   base: "./",
   build: {
     sourcemap: false,
-    cssCodeSplit: true,
   },
   test: {
     environment: "jsdom",

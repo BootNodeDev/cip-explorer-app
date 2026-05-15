@@ -4,7 +4,7 @@ import { PdfLightbox } from "../components/PdfLightbox";
 import type { Cip } from "../utils/types";
 import Header from "./Header";
 import Metadata from "./Metadata";
-import type { Hljs } from "./markdownRenderers";
+import { AUTO_DETECT_WHITELIST, type Hljs } from "./markdownRenderers";
 import Relationships from "./Relationships";
 import { useDocumentClicks } from "./useDocumentClicks";
 import { useMarkdownHtml } from "./useMarkdownHtml";
@@ -44,13 +44,28 @@ function DetailEmpty() {
 // highlight.js is lazy-loaded after first paint so the markdown body can
 // render with stable layout immediately; syntax colors apply when the
 // chunk arrives (typically a few hundred ms).
+//
+// We pull `highlight.js/lib/core` and register only the languages in
+// AUTO_DETECT_WHITELIST. The full distribution ships ~190 languages
+// (≈940 kB pre-gzip); the curated set is ~150 kB. Vite tree-shakes the
+// dynamic `lib/languages/${lang}` imports into separate small chunks.
 function useLazyHljs(): Hljs | null {
   const [hljs, setHljs] = useState<Hljs | null>(null);
   useEffect(() => {
     let cancelled = false;
-    import("highlight.js").then((mod) => {
-      if (!cancelled) setHljs(mod.default);
-    });
+    (async () => {
+      const coreMod = await import("highlight.js/lib/core");
+      const core = coreMod.default;
+      await Promise.all(
+        AUTO_DETECT_WHITELIST.map(async (lang) => {
+          const langMod = await import(
+            /* @vite-ignore */ `highlight.js/lib/languages/${lang}`
+          );
+          core.registerLanguage(lang, langMod.default);
+        }),
+      );
+      if (!cancelled) setHljs(core as unknown as Hljs);
+    })();
     return () => {
       cancelled = true;
     };
