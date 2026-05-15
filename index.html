@@ -24,22 +24,18 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
 
-    <!-- Origin-dependent tags. Set VITE_SITE_URL in the build environment and
-         uncomment the block below. See DEPLOY-NOTES.md. -->
-    <!--
+    <!-- Origin-dependent tags. Substituted at build time from VITE_SITE_URL;
+         must be set in every deploy environment. See DEPLOY-NOTES.md. -->
     <link rel="canonical" href="%VITE_SITE_URL%/" />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
-    -->
 
-    <!-- Social card image. Drop a 1200x630 PNG at /public/og.png, set
-         VITE_SITE_URL, and uncomment. -->
-    <!--
-    <meta property="og:image" content="%VITE_SITE_URL%/og.png" />
+    <!-- Social card image (public/og.webp, 1200x630). -->
+    <meta property="og:image" content="%VITE_SITE_URL%/og.webp" />
+    <meta property="og:image:type" content="image/webp" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="CIP Explorer — browse Canton Improvement Proposals" />
-    <meta name="twitter:image" content="%VITE_SITE_URL%/og.png" />
-    -->
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og.webp" />
 
     <!-- Open Graph -->
     <meta property="og:title" content="CIP Explorer · Canton Improvement Proposals" />
@@ -51,9 +47,8 @@
     <meta property="og:site_name" content="CIP Explorer" />
     <meta property="og:locale" content="en_US" />
 
-    <!-- Twitter / X. Card type is `summary` so it renders without an image;
-         switch to `summary_large_image` once og:image is set. -->
-    <meta name="twitter:card" content="summary" />
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="CIP Explorer · Canton Improvement Proposals" />
     <meta
       name="twitter:description"

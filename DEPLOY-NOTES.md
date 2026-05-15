@@ -24,19 +24,18 @@ of them; runtime overrides are not supported.
 
 ---
 
-## 2 · `index.html` items that need a one-time uncomment
+## 2 · `index.html` origin-dependent tags
 
-Two blocks ship commented-out because they reference an origin that's only
-known once you've picked a hostname. Uncomment after setting `VITE_SITE_URL`:
+The canonical / `og:url` and `og:image` / `twitter:image` blocks ship
+uncommented and reference `%VITE_SITE_URL%`. Vite substitutes the env var
+into the built HTML at `pnpm build` time, so `VITE_SITE_URL` **must** be
+set in every deploy environment — otherwise the resulting tags will contain
+literal `%VITE_SITE_URL%/` strings and crawlers will reject them.
 
-- **Canonical / og:url** — required for SEO. Search engines need a canonical
-  to deduplicate when the page is reachable via multiple URLs.
-- **`og:image` / `twitter:image`** — optional, but social card previews look
-  worse without them. Drop a 1200×630 PNG at `public/og.png`, then uncomment
-  and switch `twitter:card` from `summary` to `summary_large_image`.
-
-The `twitter:site` / `twitter:creator` tags are hardcoded to `@bootnodedev`.
-If you fork for a different attribution, edit them directly in `index.html`.
+`twitter:card` ships as `summary_large_image` to render the `og.webp` card
+in X/Twitter unfurls. The `twitter:site` / `twitter:creator` tags are
+hardcoded to `@bootnodedev`; edit them directly in `index.html` if you fork
+for a different attribution.
 
 ---
 
@@ -44,7 +43,7 @@ If you fork for a different attribution, edit them directly in `index.html`.
 
 | Path                  | Status   | Notes                                                                 |
 |-----------------------|----------|-----------------------------------------------------------------------|
-| `public/og.png`       | missing  | 1200×630, used by Open Graph and Twitter card                         |
+| `public/og.webp`      | shipped  | 1200×630 WebP, used by Open Graph and Twitter card                    |
 | `public/favicon.svg`  | shipped  | Browser tab icon. Rasterized into `favicon.ico`, `apple-touch-icon.png`, and 192/512 manifest icons (both `any` and `maskable` purposes). Wired in `index.html` alongside `public/manifest.webmanifest`. |
 | `public/robots.txt`   | missing  | Allow all by default. Required if you add a sitemap                   |
 | `public/sitemap.xml`  | missing  | Optional — only one canonical page exists today (CIPs are hash routes) |
@@ -121,7 +120,7 @@ The bundle is fully static (`base: './'`) and uses **hash routing**
 |-----------------------|----------------------------------------|
 | `/index.html`         | `no-cache` (so meta updates ship fast) |
 | `/assets/*`           | `public, max-age=31536000, immutable`  |
-| `/og.png`, `favicon.*`| `public, max-age=86400`                |
+| `/og.webp`, `favicon.*`| `public, max-age=86400`               |
 
 Vite emits assets with content-hashed filenames, so the long max-age is safe.
 
@@ -180,4 +179,4 @@ Before announcing a release:
       back to cache cleanly)
 - [ ] DevTools → Lighthouse: SEO score ≥ 95
 - [ ] Paste the deployed URL into Twitter/X composer and a Slack channel —
-      both should preview the description and (if configured) the og:image
+      both should preview the description and the `og.webp` social card
