@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 interface PdfLightboxProps {
   src: string | null | undefined;
@@ -20,6 +21,9 @@ export function PdfLightbox({
   title,
   onClose,
 }: PdfLightboxProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, !!src);
+
   useEffect(() => {
     if (!src) return;
     const onKey = (e: KeyboardEvent) => {
@@ -48,6 +52,7 @@ export function PdfLightbox({
       aria-modal="true"
       aria-label={title || "PDF preview"}
       onClick={handleBackdrop}
+      ref={dialogRef}
     >
       <div className="pdf-lightbox-frame">
         <div className="pdf-lightbox-toolbar">
