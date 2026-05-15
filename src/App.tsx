@@ -413,6 +413,9 @@ function App() {
 
   return (
     <>
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
       <Topbar
         view={view}
         onChangeView={setView}
@@ -435,7 +438,7 @@ function App() {
         className={layoutClass}
         style={{ "--side-w": `${sideWidth}px` } as React.CSSProperties}
       >
-        <div className="main">
+        <div className="main" id="main" tabIndex={-1}>
           {fetchError && (
             <div style={{ padding: 16 }}>
               <div className="error-banner">
