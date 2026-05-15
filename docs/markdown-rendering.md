@@ -89,6 +89,10 @@ Calling `m.parse()` twice (full body + excerpt) is intentional. The alternative 
 
 A subtle property: `m.use()` mutates the marked module-level singleton. Each `useMemo` re-run re-registers, so renderers stay coherent per-CIP. If two `DetailPanel` instances ever rendered concurrently (they don't today), the renderers would race; that's a known constraint of `marked`'s API.
 
+## Sanitization
+
+After `marked.parse()` produces the rendered HTML, the output is passed through `DOMPurify.sanitize()` (configured with `ADD_ATTR: ["target", "loading"]`) before being inserted into the DOM. This removes any XSS vectors while preserving the extra attributes set by our custom renderers.
+
 ## Security note
 
 `dangerouslySetInnerHTML` bypasses React's XSS protections. We rely on:

@@ -45,11 +45,11 @@ for a different attribution.
 |-----------------------|----------|-----------------------------------------------------------------------|
 | `public/og.webp`      | shipped  | 1200×630 WebP, used by Open Graph and Twitter card                    |
 | `public/favicon.svg`  | shipped  | Browser tab icon. Rasterized into `favicon.ico`, `apple-touch-icon.png`, and 192/512 manifest icons (both `any` and `maskable` purposes). Wired in `index.html` alongside `public/manifest.webmanifest`. |
-| `public/robots.txt`   | missing  | Allow all by default. Required if you add a sitemap                   |
-| `public/sitemap.xml`  | missing  | Optional — only one canonical page exists today (CIPs are hash routes) |
+| `public/robots.txt`   | shipped  | Search engine crawling directives                                      |
+| `public/sitemap.xml`  | shipped  | Sitemap for https://cip.bootnode.dev/ (update the domain if deploying elsewhere) |
+| `public/sw.js`        | shipped  | Cache-first service worker (registered only in production)             |
 
-None of these block deploy; they affect search-engine and social-platform
-presentation.
+None of these block deploy; they affect search-engine and social-platform presentation.
 
 ---
 
@@ -155,6 +155,21 @@ bundles every language). Vite logs a warning at build time. Options:
   `import('highlight.js/lib/core')` plus only the languages CIPs use.
 - **Raise the warning bar.** Add `build.chunkSizeWarningLimit: 1000` to
   `vite.config.js` to silence the noise.
+
+---
+
+## 8.5 · Deployment configuration
+
+`vercel.json` contains security HTTP headers applied to all routes:
+
+- **Content-Security-Policy (CSP):** Restricts script, style, font, and image sources to same-origin + trusted CDNs (jsdelivr for highlight.js chunk).
+- **Strict-Transport-Security (HSTS):** Forces HTTPS for 1 year.
+- **X-Frame-Options:** Denies embedding in iframes (clickjacking protection).
+- Other headers: X-Content-Type-Options, Referrer-Policy, Permissions-Policy.
+
+`public/sitemap.xml` has the canonical URL `https://cip.bootnode.dev/` hardcoded. If deploying to a different domain, update the `<loc>` entry.
+
+`public/sw.js` caches static assets with a versioned key (`STATIC_CACHE`). Bump the cache version if you need to invalidate stale assets for all users.
 
 ---
 

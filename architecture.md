@@ -19,7 +19,7 @@ No server, no auth, no database. All state lives in React + `localStorage`.
 | Testing | Vitest 2 | Pure-function tests for the parser |
 | Linter | Biome 2 | 2-space indent + double quotes, lint + format |
 | Package manager | pnpm 11 | `packageManager` field enforces version |
-| Deploy target | Static host (Vercel default) | Hash-based deep links — no rewrites needed |
+| Deploy target | Static host (Vercel default) | Hash-based deep links — no rewrites needed; security headers configured in `vercel.json` |
 
 ## Project Structure
 
@@ -114,8 +114,16 @@ docs/
 ├── DEPLOY-NOTES.md       ← pre-deploy checklist (env vars, SEO, caching, etc.)
 ├── api/                  ← Vercel Functions; one default-export per file
 │   └── cip-index.ts      ← proxies + parses the docs.canton.network catalogue (no CORS upstream)
+├── public/               ← static assets served at the site root
+│   ├── favicon.svg       ← browser tab icon
+│   ├── og.webp           ← 1200×630 Open Graph / social card image
+│   ├── manifest.webmanifest ← PWA manifest
+│   ├── robots.txt        ← search engine crawling directives
+│   ├── sitemap.xml       ← sitemap for https://cip.bootnode.dev/
+│   └── sw.js             ← cache-first service worker (registered only in production)
 ├── vite-plugins/
 │   └── api-middleware.ts ← dev-only: serves /api/* from the same handler files via Vite's middleware (Node Request/Response adapter)
+├── vercel.json           ← security HTTP headers (CSP, HSTS, X-Frame-Options, etc.)
 └── scripts/
     └── extract-legacy-bodies.mjs ← one-shot Node script: fetch each stub CIP's PDF, run pdf-parse, write src/data/legacy-bodies.json. Re-run when the canton-foundation/cips PDFs change.
 ```
