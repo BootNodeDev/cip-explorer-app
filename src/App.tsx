@@ -413,7 +413,18 @@ function App() {
 
   return (
     <>
-      <a href="#main" className="skip-link">
+      {/* biome-ignore lint/a11y/useValidAnchor: skip links are anchors by WCAG convention; the click handler exists only to bypass the app's hash router. */}
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(e) => {
+          // The hash router parses #main as an unknown view and resets
+          // selection/filter state. Focus #main directly without writing
+          // to location.hash.
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+      >
         Skip to content
       </a>
       <Topbar
