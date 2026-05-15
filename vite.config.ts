@@ -10,6 +10,10 @@ import { apiMiddleware } from "./vite-plugins/api-middleware";
 export default defineConfig({
   plugins: [react(), apiMiddleware()],
   base: "./",
+  build: {
+    sourcemap: false,
+    cssCodeSplit: true,
+  },
   test: {
     environment: "jsdom",
   },
