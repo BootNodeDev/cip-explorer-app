@@ -7,6 +7,18 @@ const STATIC_DESC = (() => {
   );
   return el?.content ?? "";
 })();
+const STATIC_OG_TITLE = (() => {
+  const el = document.querySelector<HTMLMetaElement>(
+    'meta[property="og:title"]',
+  );
+  return el?.content ?? "";
+})();
+const STATIC_TW_TITLE = (() => {
+  const el = document.querySelector<HTMLMetaElement>(
+    'meta[name="twitter:title"]',
+  );
+  return el?.content ?? "";
+})();
 
 interface DocumentMeta {
   title: string | null;
@@ -15,11 +27,8 @@ interface DocumentMeta {
 
 export function useDocumentMeta({ title, description }: DocumentMeta): void {
   useEffect(() => {
-    if (title) {
-      document.title = title;
-    } else {
-      document.title = STATIC_TITLE;
-    }
+    const resolvedTitle = title ?? STATIC_TITLE;
+    document.title = resolvedTitle;
 
     const descEl = document.querySelector<HTMLMetaElement>(
       'meta[name="description"]',
@@ -30,17 +39,27 @@ export function useDocumentMeta({ title, description }: DocumentMeta): void {
     const twDescEl = document.querySelector<HTMLMetaElement>(
       'meta[name="twitter:description"]',
     );
+    const ogTitleEl = document.querySelector<HTMLMetaElement>(
+      'meta[property="og:title"]',
+    );
+    const twTitleEl = document.querySelector<HTMLMetaElement>(
+      'meta[name="twitter:title"]',
+    );
 
     const desc = description ?? STATIC_DESC;
     if (descEl) descEl.content = desc;
     if (ogDescEl) ogDescEl.content = desc;
     if (twDescEl) twDescEl.content = desc;
+    if (ogTitleEl) ogTitleEl.content = title ?? STATIC_OG_TITLE;
+    if (twTitleEl) twTitleEl.content = title ?? STATIC_TW_TITLE;
 
     return () => {
       document.title = STATIC_TITLE;
       if (descEl) descEl.content = STATIC_DESC;
       if (ogDescEl) ogDescEl.content = STATIC_DESC;
       if (twDescEl) twDescEl.content = STATIC_DESC;
+      if (ogTitleEl) ogTitleEl.content = STATIC_OG_TITLE;
+      if (twTitleEl) twTitleEl.content = STATIC_TW_TITLE;
     };
   }, [title, description]);
 }
