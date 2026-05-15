@@ -103,4 +103,24 @@ describe("useFocusTrap", () => {
     rerender(<TrappedDialog active={false} />);
     expect(main.hasAttribute("inert")).toBe(false);
   });
+
+  it("inerts every body-level sibling outside the dialog's ancestor chain", () => {
+    const topbar = document.createElement("header");
+    topbar.id = "topbar";
+    const footer = document.createElement("footer");
+    footer.id = "site-footer";
+    document.body.appendChild(topbar);
+    document.body.appendChild(footer);
+
+    const { rerender } = render(<TrappedDialog active={true} />);
+    expect(topbar.hasAttribute("inert")).toBe(true);
+    expect(footer.hasAttribute("inert")).toBe(true);
+
+    rerender(<TrappedDialog active={false} />);
+    expect(topbar.hasAttribute("inert")).toBe(false);
+    expect(footer.hasAttribute("inert")).toBe(false);
+
+    topbar.remove();
+    footer.remove();
+  });
 });

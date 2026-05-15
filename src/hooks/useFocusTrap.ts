@@ -9,21 +9,31 @@ const FOCUSABLE_SELECTORS = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(", ");
 
-// Elements made inert while a modal is open. `aria-modal` alone does not
-// reliably hide background content from assistive tech in all browsers;
-// `inert` is the durable cross-browser guarantee. Each entry is the id of
-// a page-level region that must be unreachable when a dialog is open.
-const BACKGROUND_INERT_IDS = ["main"];
-
+// `aria-modal` alone does not reliably hide background content from assistive
+// tech in all browsers; `inert` is the durable cross-browser guarantee. While
+// a trap is active, every element outside the dialog's ancestor chain (topbar,
+// footer, side panel, etc.) must be unreachable to pointer, keyboard, and AT.
 let activeTraps = 0;
+let inertedElements: Element[] = [];
 
-function setBackgroundInert(value: boolean): void {
-  for (const id of BACKGROUND_INERT_IDS) {
-    const el = document.getElementById(id);
-    if (!el) continue;
-    if (value) el.setAttribute("inert", "");
-    else el.removeAttribute("inert");
+function inertBackground(container: HTMLElement): void {
+  let node: Element = container;
+  while (node !== document.body) {
+    const parent = node.parentElement;
+    if (!parent) break;
+    for (const sibling of Array.from(parent.children)) {
+      if (sibling === node) continue;
+      if (sibling.hasAttribute("inert")) continue;
+      sibling.setAttribute("inert", "");
+      inertedElements.push(sibling);
+    }
+    node = parent;
   }
+}
+
+function clearBackgroundInert(): void {
+  for (const el of inertedElements) el.removeAttribute("inert");
+  inertedElements = [];
 }
 
 export function useFocusTrap(
@@ -38,7 +48,7 @@ export function useFocusTrap(
     previousFocusRef.current = document.activeElement as HTMLElement;
 
     activeTraps += 1;
-    if (activeTraps === 1) setBackgroundInert(true);
+    if (activeTraps === 1) inertBackground(containerRef.current);
 
     const focusables = Array.from(
       containerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTORS),
@@ -82,7 +92,7 @@ export function useFocusTrap(
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
       activeTraps = Math.max(0, activeTraps - 1);
-      if (activeTraps === 0) setBackgroundInert(false);
+      if (activeTraps === 0) clearBackgroundInert();
       previousFocusRef.current?.focus();
       previousFocusRef.current = null;
     };
