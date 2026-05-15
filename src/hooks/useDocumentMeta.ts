@@ -19,6 +19,18 @@ const STATIC_TW_TITLE = (() => {
   );
   return el?.content ?? "";
 })();
+const STATIC_OG_DESC = (() => {
+  const el = document.querySelector<HTMLMetaElement>(
+    'meta[property="og:description"]',
+  );
+  return el?.content ?? "";
+})();
+const STATIC_TW_DESC = (() => {
+  const el = document.querySelector<HTMLMetaElement>(
+    'meta[name="twitter:description"]',
+  );
+  return el?.content ?? "";
+})();
 
 interface DocumentMeta {
   title: string | null;
@@ -46,18 +58,17 @@ export function useDocumentMeta({ title, description }: DocumentMeta): void {
       'meta[name="twitter:title"]',
     );
 
-    const desc = description ?? STATIC_DESC;
-    if (descEl) descEl.content = desc;
-    if (ogDescEl) ogDescEl.content = desc;
-    if (twDescEl) twDescEl.content = desc;
+    if (descEl) descEl.content = description ?? STATIC_DESC;
+    if (ogDescEl) ogDescEl.content = description ?? STATIC_OG_DESC;
+    if (twDescEl) twDescEl.content = description ?? STATIC_TW_DESC;
     if (ogTitleEl) ogTitleEl.content = title ?? STATIC_OG_TITLE;
     if (twTitleEl) twTitleEl.content = title ?? STATIC_TW_TITLE;
 
     return () => {
       document.title = STATIC_TITLE;
       if (descEl) descEl.content = STATIC_DESC;
-      if (ogDescEl) ogDescEl.content = STATIC_DESC;
-      if (twDescEl) twDescEl.content = STATIC_DESC;
+      if (ogDescEl) ogDescEl.content = STATIC_OG_DESC;
+      if (twDescEl) twDescEl.content = STATIC_TW_DESC;
       if (ogTitleEl) ogTitleEl.content = STATIC_OG_TITLE;
       if (twTitleEl) twTitleEl.content = STATIC_TW_TITLE;
     };
