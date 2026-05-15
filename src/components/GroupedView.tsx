@@ -238,14 +238,14 @@ export function GroupedView({
         >
           <button
             type="button"
-            className={`legend-tog${allExpanded ? " on" : ""}`}
+            className={`legend-tog${allExpanded ? " on" : ""} no-wrap`}
             onClick={expandAll}
           >
             expand all
           </button>
           <button
             type="button"
-            className={`legend-tog${allCollapsed ? " on" : ""}`}
+            className={`legend-tog${allCollapsed ? " on" : ""} no-wrap`}
             onClick={collapseAll}
           >
             collapse all

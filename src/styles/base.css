@@ -165,3 +165,7 @@ input {
   color: inherit;
   outline: none;
 }
+
+.no-wrap {
+  white-space: nowrap;
+}
