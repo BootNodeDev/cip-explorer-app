@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/check-site-url.mjs && vite build && node scripts/generate-seo-files.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -17,7 +17,8 @@
     "lint:fix": "biome check --write src api vite-plugins",
     "format": "biome format --write src api vite-plugins",
     "typecheck": "tsc --noEmit",
-    "extract:legacy": "node scripts/extract-legacy-bodies.mjs"
+    "extract:legacy": "node scripts/extract-legacy-bodies.mjs",
+    "check:sri": "node scripts/check-hljs-sri.mjs"
   },
   "dependencies": {
     "@types/dompurify": "^3.2.0",
