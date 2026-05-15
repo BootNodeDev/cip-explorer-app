@@ -220,11 +220,12 @@ None. Public data, public APIs, no secrets.
 
 - CIP cards are real `<button>` elements with `aria-pressed` and a descriptive `aria-label`.
 - Keyboard: `/` focuses search, `Esc` clears the current selection.
-- Lightbox modals trap focus implicitly via `role="dialog"` + `aria-modal`; close via Esc, the × button, or backdrop click.
+- A `Skip to content` link is the first focusable element on the page; activating it focuses `#main` directly. The click is intercepted (`preventDefault`) because the app's hash router would otherwise parse `#main` as an unknown view and reset selection/filter state.
+- Lightbox modals and the mobile bottom sheet trap focus via `useFocusTrap` (`src/hooks/useFocusTrap.ts`): the hook cycles Tab/Shift+Tab inside the dialog, restores prior focus on close, and walks up from the dialog container to mark every body-level sibling outside the chain as `inert` — so topbar, footer, side panel, and any other landmark are unreachable to assistive tech and pointer focus while a dialog is open. Close via Esc, the × button, or backdrop click.
 - The graph SVG carries `role="img"` + `aria-label`. Graph nodes are non-interactive to assistive tech (the grouped list is the keyboard-accessible alternative).
 
 ## Known Trade-offs
 
 - **No virtualization** in the grouped list. ~100 CIPs is fine; if the corpus grows past a few thousand, expect render hitches and consider `react-window`.
 - **No server-side rendering**. First paint requires the JS bundle to download and parse, then the GitHub fetch. Cache makes the second visit instant.
-- **`highlight.js` is lazy-loaded.** The initial bundle is ~237 kB (gzip ~78 kB); the highlighter adds another ~940 kB chunk that streams in on demand when a CIP is opened. Trade-off: code blocks render as plain HTML-escaped text for the few hundred milliseconds it takes the chunk to arrive, then re-render with syntax colors. The one-shot flash is the price of the smaller initial download.
+- **`highlight.js` is lazy-loaded.** Core + the curated language whitelist totals ~150 kB pre-gzip (vs. the full ~940 kB distribution that registers ~190 languages), split into per-language chunks by Vite. Code blocks render as plain HTML-escaped text for the few hundred milliseconds it takes the chunks to arrive, then re-render with syntax colors. The one-shot flash is the price of the smaller initial download.

@@ -40,6 +40,10 @@
 - Use **pnpm** only (never npm or yarn)
 - Treat generated files as **read-only** <!-- e.g., config/generated-config.json -->
 - Path alias: `@/*` maps to `src/` (tsconfig `paths`)
+- **Hash routing gotcha:** `readHashState` in `src/App.tsx` falls back to defaults on any fragment it can't parse, so writing arbitrary text to `location.hash` (skip links, fragment anchors) wipes selection/filter state. Intercept the click and focus the target directly instead.
+- **Biome suppression comments** must use the exact rule name (e.g. `lint/a11y/useValidAnchor`, not the diagnostic message) or they trigger `suppressions/unused`.
+- **Vite dynamic imports:** `@vite-ignore` with template strings leaves bare specifiers in the production bundle. For per-language/per-route lazy loading, use a map of static `import()` calls or `import.meta.glob` so Rollup emits each chunk.
+- **Build-time env access:** Node scripts run by `pnpm build` (pre/post hooks) don't see `.env*` files on their own. Use `loadEnv` from `vite` to mirror `vite build`'s resolution order.
 
 ## Architecture
 
